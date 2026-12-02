@@ -97,7 +97,9 @@ function StableViewPage() {
           <SeasonOverview strips={roster.map((r) => r.cells)} summaries={roster.map((r) => r.summary)} />
         )}
 
-        <div className="grid gap-6 xl:grid-cols-3">
+        {/* grid-cols-1 (minmax(0, 1fr)) below xl: an implicit column grows to its widest
+            line, so a truncated Recent results row of three robot names widened the page on phones. */}
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
           <div className="xl:col-span-2">
             <RosterSection entries={roster} />
           </div>
