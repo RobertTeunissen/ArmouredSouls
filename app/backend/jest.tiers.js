@@ -158,6 +158,8 @@ const DB_DEPENDENT = [
   'tests/integration/streamingRevenueV2.test.ts',
   // PR #536 — battle-time readiness, forfeits and the match-failure policy
   'tests/integration/tournamentSeedingsRoute.test.ts',
+  // /tournaments redesign — the player's tournament overview
+  'tests/integration/tournamentOverviewRoute.test.ts',
   'tests/integration/matchFailurePolicy.test.ts',
   // Active / Reserve swap while a tag team match is scheduled.
   'tests/integration/tagTeamSwapWhileScheduled.test.ts',

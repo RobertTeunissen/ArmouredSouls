@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import RobotImage from '../RobotImage';
+import { FormStrip } from './FormStrip';
 import AutomatonBadge from '../AutomatonBadge';
 import { TierChip } from '../stable-view/TierChip';
 import { categoryLabel } from '../../utils/seasonFormat';
@@ -22,15 +23,6 @@ interface ProfileHeaderProps {
   battles: number;
   form: readonly FormItem[];
 }
-
-const FORM_COLOURS: Record<FormItem['kind'], string> = {
-  win: 'bg-success',
-  first: 'bg-warning',
-  loss: 'bg-error',
-  draw: 'bg-secondary',
-  placement: 'bg-surface-elevated',
-  unknown: 'bg-surface-elevated',
-};
 
 export function ProfileHeader(props: ProfileHeaderProps) {
   const { name, imageUrl, owner, createdAt, summary, accolades, achievementCount, elo, fame, kills, battles, form } = props;
@@ -80,13 +72,7 @@ export function ProfileHeader(props: ProfileHeaderProps) {
           <div className="text-[11px] uppercase tracking-wide text-secondary">Last {form.length || 10}</div>
           {form.length > 0 ? (
             <>
-              <ol className="mt-1.5 flex gap-1" aria-label="Recent results, newest first">
-                {form.map((f) => (
-                  <li key={f.battleId} className={`h-4 w-4 rounded-sm ${FORM_COLOURS[f.kind]}`} title={`${f.label}`}>
-                    <span className="sr-only">{f.label}</span>
-                  </li>
-                ))}
-              </ol>
+              <div className="mt-1.5"><FormStrip form={form} /></div>
               <p className="mt-1 text-[10px] text-tertiary">green win · gold 1st · red loss · grey other</p>
             </>
           ) : (

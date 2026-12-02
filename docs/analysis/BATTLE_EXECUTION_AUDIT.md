@@ -411,7 +411,7 @@ KotH uses the unified N-robot simulator `simulateBattleMulti()` via `kothBattleO
 **Streaming revenue:** Awarded to all participants.
 
 ### DB Storage
-- `Battle` record: `battleType = 'koth'`, `leagueType = 'koth'`
+- `Battle` record: `battleType = 'koth'`, `leagueType` = the match tier, `leagueInstanceId` = the match instance (until December 2026 KotH stored `leagueType = 'koth'` and no instance; migration `20261202120000_placement_battle_league_tier` corrected the rows)
   - `robot1Id` = 1st place, `robot2Id` = 2nd place (backward compat)
   - `winnerId` = 1st place robot
   - `battleLog` contains: narrative events, detailed events, KotH-specific data (placements, zone scores, arena config)
@@ -490,7 +490,7 @@ processKothBattle() → simulateKothBattle(robots, config)
 | Field | League | Tournament | Tag Team | KotH |
 |-------|--------|------------|----------|------|
 | `battleType` | `'league'` | `'tournament'` | `'tag_team'` | `'koth'` |
-| `leagueType` | tier name | `'tournament'` | tier name | `'koth'` |
+| `leagueType` | tier name | `'tournament'` | tier name | tier name |
 | `tournamentId` | null | set | null | null |
 | `tournamentRound` | null | set | null | null |
 | Tag team fields | null | null | set (4 robot IDs, tag times) | null |

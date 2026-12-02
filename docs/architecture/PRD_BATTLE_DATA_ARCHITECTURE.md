@@ -229,6 +229,7 @@ Key fields on Battle:
 - `durationSeconds` — battle length
 - `winnerReward`, `loserReward` — aggregate credit awards
 - `tournamentId`, `tournamentRound`, `leagueInstanceId` — bracket and league-instance context
+- `leagueType` — the league tier at battle time for every league mode, KotH and Grand Melee included (both copy the tier and `leagueInstanceId` from their scheduled match); `'tournament'` for tournaments
 
 For the complete Battle schema, see [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md).
 

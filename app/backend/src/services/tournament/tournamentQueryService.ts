@@ -1,7 +1,6 @@
 /**
- * Read models for the player tournament routes (`GET /api/tournaments`,
- * `GET /api/tournaments/:id`). These queries used to live inline in
- * `routes/tournaments.ts`; the response shapes are unchanged.
+ * Read model for the player tournament detail route (`GET /api/tournaments/:id`),
+ * and the winner lookups shared with the overview (`tournamentOverviewService`).
  */
 import prisma from '../../lib/prisma';
 import logger from '../../config/logger';
@@ -10,12 +9,7 @@ import { TournamentError, TournamentErrorCode } from '../../errors';
 import { computeSeedings } from './tournamentBracket';
 import { resolveParticipantsBatch } from './tournamentParticipantResolver';
 
-export type TournamentParticipantType = 'robot' | 'team_2v2' | 'team_3v3';
-
-export interface TournamentListFilters {
-  status?: string;
-  participantType?: TournamentParticipantType;
-}
+type TournamentParticipantType = 'robot' | 'team_2v2' | 'team_3v3';
 
 export interface TournamentWinnerView {
   id: number;
@@ -25,7 +19,6 @@ export interface TournamentWinnerView {
   user?: { id: number; username: string; stableName: string | null };
 }
 
-const LIST_LIMIT = 20;
 const MATCH_ORDER: Prisma.ScheduledTournamentMatchOrderByWithRelationInput[] = [{ round: 'asc' }, { matchNumber: 'asc' }];
 
 function isTeamType(participantType: string): boolean {
@@ -36,7 +29,7 @@ function isTeamType(participantType: string): boolean {
  * Winners of robot and team tournaments in two batched reads (robot and team
  * ids may collide, so they are keyed by kind).
  */
-async function loadWinners(
+export async function loadWinners(
   tournaments: ReadonlyArray<{ winnerId: number | null; participantType: string }>,
 ): Promise<{ robots: Map<number, TournamentWinnerView>; teams: Map<number, TournamentWinnerView> }> {
   const robotIds = new Set<number>();
@@ -70,7 +63,7 @@ async function loadWinners(
   };
 }
 
-function winnerOf(
+export function winnerOf(
   tournament: { winnerId: number | null; participantType: string },
   winners: { robots: Map<number, TournamentWinnerView>; teams: Map<number, TournamentWinnerView> },
 ): TournamentWinnerView | null {
@@ -78,67 +71,6 @@ function winnerOf(
   if (tournament.participantType === 'robot') return winners.robots.get(tournament.winnerId) ?? null;
   if (isTeamType(tournament.participantType)) return winners.teams.get(tournament.winnerId) ?? null;
   return null;
-}
-
-/** The list view never carried the robot winner's ELO. */
-function withoutElo(winner: TournamentWinnerView | null): TournamentWinnerView | null {
-  if (!winner) return null;
-  const { elo: _elo, ...rest } = winner;
-  return rest;
-}
-
-/**
- * The 20 newest tournaments (`status=active|pending` means both), each with
- * its bracket rows (all of them for running ones, the first 50 otherwise), its
- * winner once completed, and the names of every bracket participant keyed
- * `robot:<id>` / `team:<id>`.
- */
-export async function listTournamentsForPlayers(filters: TournamentListFilters) {
-  const { status, participantType } = filters;
-  const running = status === 'active' || status === 'pending';
-  const where: Prisma.TournamentWhereInput = {};
-  if (running) where.status = { in: ['active', 'pending'] };
-  else if (status) where.status = status;
-  if (participantType) where.participantType = participantType;
-
-  const tournaments = await prisma.tournament.findMany({
-    where: Object.keys(where).length > 0 ? where : undefined,
-    include: { matches: running ? { orderBy: MATCH_ORDER } : { orderBy: MATCH_ORDER, take: 50 } },
-    orderBy: { createdAt: 'desc' },
-    take: LIST_LIMIT,
-  });
-
-  const completed = tournaments.filter((t) => t.status === 'completed');
-  const winners = await loadWinners(completed);
-  const tournamentsWithWinners = tournaments.map((tournament) => ({
-    ...tournament,
-    winner: tournament.status === 'completed' ? withoutElo(winnerOf(tournament, winners)) : null,
-  }));
-
-  const participantIds = new Set<number>();
-  for (const tournament of tournaments) {
-    for (const match of tournament.matches) {
-      if (match.participant1Id) participantIds.add(match.participant1Id);
-      if (match.participant2Id) participantIds.add(match.participant2Id);
-    }
-  }
-
-  const participantNames: Record<string, string> = {};
-  if (participantIds.size > 0) {
-    const ids = [...participantIds];
-    const [robots, teams] = await Promise.all([
-      tournaments.some((t) => t.participantType === 'robot')
-        ? prisma.robot.findMany({ where: { id: { in: ids } }, select: { id: true, name: true } })
-        : [],
-      tournaments.some((t) => isTeamType(t.participantType))
-        ? prisma.teamBattle.findMany({ where: { id: { in: ids } }, select: { id: true, teamName: true } })
-        : [],
-    ]);
-    for (const r of robots) participantNames[`robot:${r.id}`] = r.name;
-    for (const t of teams) participantNames[`team:${t.id}`] = t.teamName;
-  }
-
-  return { tournaments: tournamentsWithWinners, participantNames };
 }
 
 type ResolvedParticipantMap = Record<number, Awaited<ReturnType<typeof resolveParticipantsBatch>> extends Map<number, infer V> ? V : never>;

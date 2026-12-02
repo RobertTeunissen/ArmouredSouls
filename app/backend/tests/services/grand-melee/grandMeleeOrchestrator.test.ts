@@ -537,6 +537,10 @@ describe('Grand Melee placement financial provenance', () => {
     });
     expect((stableAward[7].placementRewardComponents as Array<{ credits: number }>).reduce((sum, component) => sum + component.credits, 0))
       .toBe(stableAward[1]);
+    // The battle row takes the match's league, not the (gold) winner's standing tier.
+    expect(mockPrisma.battle.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ leagueType: 'bronze', leagueInstanceId: 'bronze_1' }),
+    }));
     expect(awardCreditsWithLedger).toHaveBeenCalledTimes(7);
     expect(awardBattleStreamingRevenue).toHaveBeenCalledTimes(8);
     expect(awardBattleStreamingRevenue).toHaveBeenCalledWith(1, streamCalculations.get(1), 5, 100, 'grand_melee', mockPrisma);

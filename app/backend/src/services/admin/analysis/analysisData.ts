@@ -145,11 +145,7 @@ export async function loadComparisons(from: Date | null, rate: number): Promise<
 
     const [battles, participants] = await Promise.all([
       prisma.$queryRaw<RawBattle[]>(Prisma.sql`
-        SELECT b.id, b.battle_type, b.winner_id, b.winning_side, b.duration_seconds,
-               -- KotH battle rows store league_type 'koth'; the tier is on the scheduled match.
-               CASE WHEN b.battle_type = 'koth'
-                    THEN (SELECT sm.league_type FROM scheduled_matches_v2 sm WHERE sm.battle_id = b.id LIMIT 1)
-                    ELSE b.league_type END AS tier
+        SELECT b.id, b.battle_type, b.winner_id, b.winning_side, b.duration_seconds, b.league_type AS tier
         FROM battles b WHERE b.id = ANY(${battleIds}::int[]) ORDER BY b.id
       `),
       prisma.$queryRaw<RawParticipant[]>(Prisma.sql`

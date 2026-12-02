@@ -188,8 +188,6 @@ interface PlacementCase {
   standingMode: StandingsMode;
   minimum: number;
   run(): Promise<PlacementSummary>;
-  /** `battles.leagueType` of the forfeit-only row for a match of `tier`. */
-  forfeitLeagueType(tier: string): string;
 }
 
 const kothCase: PlacementCase = {
@@ -198,7 +196,6 @@ const kothCase: PlacementCase = {
   standingMode: 'koth',
   minimum: 5,
   run: () => executeScheduledKothBattles(),
-  forfeitLeagueType: () => 'koth',
 };
 
 const grandMeleeCase: PlacementCase = {
@@ -207,8 +204,6 @@ const grandMeleeCase: PlacementCase = {
   standingMode: 'grand_melee',
   minimum: 8,
   run: () => executeScheduledGrandMeleeBattles(),
-  // Grand Melee rows carry the tier (the fought-row convention).
-  forfeitLeagueType: (tier) => tier,
 };
 
 // ── Lifecycle ────────────────────────────────────────────────────────
@@ -339,7 +334,7 @@ async function expectT13(c: PlacementCase) {
   const fb = forfeitBattles[0];
   expect(fb).toMatchObject({
     battleType: c.mode,
-    leagueType: c.forfeitLeagueType('bronze'),
+    leagueType: 'bronze',
     winnerId: null,
     durationSeconds: BYE_BATTLE_DURATION_SECONDS,
     winnerReward: 0,
@@ -431,7 +426,8 @@ async function expectT13CrashRerun(c: PlacementCase) {
   }
   expect(await prisma.battleParticipant.count({ where: { robotId: forfeiter } })).toBe(1);
   const forfeitBattle = (await battlesOf([forfeiter]))[0];
-  expect(forfeitBattle.leagueType).toBe(c.forfeitLeagueType('gold'));
+  // Both placement modes carry the match tier, like every league battle.
+  expect(forfeitBattle.leagueType).toBe('gold');
 }
 
 /** Every robot in the field is unarmed. */

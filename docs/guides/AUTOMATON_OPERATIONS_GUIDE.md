@@ -69,9 +69,9 @@ Editor → Build order panel. Each Goal of the stable's Build_Order has a target
 
 `concurrency` is the effective number of parallel turns, `budgetMs` the time the step had to start turns, and `deadline` where that came from: `schedule` (next scheduled job minus margin), `cap` (`AUTOMATON_TURN_STEP_MAX_MS`, e.g. scheduler off) or `floor` (the 300 s minimum when settlement ran late).
 
-**Alerts** go to the monitoring webhook (`sendMonitoringAlert`) and `logger.error` with an `[automaton-alert]` prefix, always with the Catalogue_Key and reason.
+**Alerts** go to the monitoring webhook (`sendMonitoringAlert`) and `logger.error` with an `[automaton-alert]` prefix, always with the Catalogue_Key and reason. The three economy kinds (`automaton_negative_balance`, `automaton_balance_recovered`, `automaton_saving_streak`) are log-only: `logger.info` with the same prefix, never sent to Discord. They are normal economy state changes, not incidents, and with 100+ stables they filled Discord every night with lists nobody acted on.
 
-Inside a Turn_Step the per-stable kinds (`automaton_turn_failed`, `automaton_invalid_parameters`, `automaton_negative_balance`, `automaton_balance_recovered`, `automaton_saving_streak`, `automaton_upkeep_issues`) are logged at once but sent to Discord as one message per kind when the step ends: a heading such as `⚠️ Automaton balance turned negative — season 3 cycle 41: 4 stable(s) (23 stable(s) negative in total)` and one `• catalogue-key: reason` line per stable. A kind with one stable keeps the single-alert text. A message that would pass Discord's 2000-character limit ends with `…and N more (see [automaton-alert] log lines)`. Before this, a step with many stables in the same state posted one message each, and Discord's per-webhook rate limit dropped alerts from the burst. Step-level kinds are sent at once.
+Inside a Turn_Step the per-stable kinds that are sent (`automaton_turn_failed`, `automaton_invalid_parameters`, `automaton_upkeep_issues`) are logged at once but sent to Discord as one message per kind when the step ends: a heading such as `⚠️ Automaton upkeep issue — season 3 cycle 41: 4 stable(s)` and one `• catalogue-key: reason` line per stable. A kind with one stable keeps the single-alert text. A message that would pass Discord's 2000-character limit ends with `…and N more (see [automaton-alert] log lines)`. Before this, a step with many stables in the same state posted one message each, and Discord's per-webhook rate limit dropped alerts from the burst. Step-level kinds are sent at once.
 
 | Kind | Raised when | Meaning |
 |---|---|---|
@@ -79,14 +79,14 @@ Inside a Turn_Step the per-stable kinds (`automaton_turn_failed`, `automaton_inv
 | `automaton_turn_step_failed` | The Turn_Step itself failed, a cutover started during it (`AUTOMATON_CUTOVER_IN_PROGRESS`, rest skipped `cutover_in_progress`) or it lost its lease (`TURN_STEP_LEASE_LOST`, rest not started) | Settlement continued; check the log. The stables act at their next turn |
 | `automaton_step_budget_exhausted` | "Turn_Step deadline reached": stables were not started before the deadline | They were skipped (`step_budget_exhausted`) and build at their next turn. Should not happen on the default schedule; check the alert's deadline, budget and concurrency |
 | `automaton_invalid_parameters` | Pinned Strategy_Version missing or stored Goal_Targets invalid | Restore the file or fix the targets |
-| `automaton_negative_balance` | Balance below zero at turn start after a non-negative previous turn (or no previous turn) | Upkeep only until it recovers. A stable that stays negative is not listed again; it is only counted in the "negative in total" note and the step log line `N stable(s) started their turn with a negative balance` |
-| `automaton_balance_recovered` | Balance at ₡0 or more at turn start after a negative previous turn | Informational; the stable can buy again |
-| `automaton_saving_streak` | Same Goal Saving for more than 14 consecutive turns | Informational; the stable keeps saving |
+| `automaton_negative_balance` | Balance below zero at turn start after a non-negative previous turn (or no previous turn) | Log only. Upkeep only until it recovers. A stable that stays negative is not logged again; it is only counted in the step log line `N stable(s) started their turn with a negative balance` |
+| `automaton_balance_recovered` | Balance at ₡0 or more at turn start after a negative previous turn | Log only; the stable can buy again |
+| `automaton_saving_streak` | Same Goal Saving for more than 14 consecutive turns | Log only; the stable keeps saving |
 | `automaton_upkeep_issues` | A team registration, subscription, settings or tuning call failed | Retried next turn |
 | `automaton_upgrade_rejected` | A Strategy_Version upgrade rejected a stable | Fix blueprints or Team_Names, then upgrade that stable |
 | `automaton_catalogue_sync_conflicts` | Catalogue_Sync skipped an entry whose stable name is taken | See §6 |
 
-In the heavy simulation (no battle income) operating costs pushed many stables below zero after the opening build, producing 88 negative-balance alerts over two seasons. On ACC in Season 1 (stables activated late, cycles 70–71) the v1 strategies left over half the stables negative within ten cycles and the alert listed 100+ stables every night, which is why it now lists transitions only. The cause and the v2 response are in `docs/implementation_notes/AUTOMATON_ECONOMY_AND_EVENT_FIT.md`.
+In the heavy simulation (no battle income) operating costs pushed many stables below zero after the opening build, producing 88 negative-balance alerts over two seasons. On ACC in Season 1 (stables activated late, cycles 70–71) the v1 strategies left over half the stables negative within ten cycles and the alert listed 100+ stables every night, which is why it was cut to transitions only. In Season 2 the transitions alone still listed 50+ stables per night, so the economy kinds became log-only (December 2026). The cause and the v2 response are in `docs/implementation_notes/AUTOMATON_ECONOMY_AND_EVENT_FIT.md`.
 
 ## 4. Program_Switch incident procedure
 

@@ -447,3 +447,46 @@ describe('CompactBattleCard team names', () => {
     expect(matchup.textContent).toMatch(/^Alpha Squad\s*vs\s*Bravo Squad/);
   });
 });
+
+// The badge names the event; the text next to it is the tier, or the
+// tournament number and round.
+describe('CompactBattleCard event badge and detail', () => {
+  const renderCard = (overrides: Partial<BattleHistory>): void => {
+    renderWithRouter(
+      <CompactBattleCard
+        {...defaultProps}
+        battle={makeLeagueBattle(overrides)}
+        myRobot={{ id: 10, name: 'IronClaw', userId: 1 }}
+        opponent={{ id: 20, name: 'SteelFang', userId: 2 }}
+      />,
+    );
+  };
+
+  it.each([
+    [{ battleType: 'league_1v1', leagueType: 'silver' }, '1v1 League', 'Silver'],
+    [{ battleType: 'league_3v3', leagueType: 'gold' }, '3v3 League', 'Gold'],
+    [{ battleType: 'tag_team', leagueType: 'diamond' }, 'Tag Team', 'Diamond'],
+    [{ battleType: 'koth', leagueType: 'platinum' }, 'King of the Hill', 'Platinum'],
+    [{ battleType: 'grand_melee', leagueType: 'bronze' }, 'Grand Melee', 'Bronze'],
+    [
+      { battleType: 'tournament_1v1', tournamentName: '1v1 Tournament #2', tournamentRound: 2, tournamentMaxRounds: 4 },
+      '1v1 Tournament',
+      '#2 • Quarter-finals',
+    ],
+    [
+      { battleType: 'tournament_2v2', tournamentName: '2v2 Tournament #7', tournamentRound: 4, tournamentMaxRounds: 4 },
+      '2v2 Tournament',
+      '#7 • Finals',
+    ],
+  ] as Array<[Partial<BattleHistory>, string, string]>)('%o: shows "%s" with "%s"', (overrides, badge, detail) => {
+    renderCard(overrides);
+    expect(screen.getAllByText(badge).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(detail).length).toBeGreaterThan(0);
+    expect(screen.queryByText('FFA')).toBeNull();
+  });
+
+  it('keeps a custom tournament name whole', () => {
+    renderCard({ battleType: 'tournament_1v1', tournamentName: 'Winter Cup', tournamentRound: 3, tournamentMaxRounds: 3 });
+    expect(screen.getAllByText('Winter Cup • Finals').length).toBeGreaterThan(0);
+  });
+});

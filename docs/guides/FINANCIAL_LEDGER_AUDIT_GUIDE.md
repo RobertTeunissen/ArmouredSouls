@@ -347,7 +347,7 @@ Two read-only signatures find the gaps.
      AND NOT EXISTS (SELECT 1 FROM battle_participants bp WHERE bp.battle_id = t.battle_id);
    ```
 
-   Not every hit owes money. A KotH or Grand Melee below-minimum match that crashed between its claim and the forfeiter participant rows also appears here: its battle has `battle_type` equal to the mode, `league_type` `koth` (KotH) or the tier (Grand Melee) and `winner_id` null. Forfeiters earn nothing and the ready robots' byes are separate rows, so nothing is owed for that battle.
+   Not every hit owes money. A KotH or Grand Melee below-minimum match that crashed between its claim and the forfeiter participant rows also appears here: its battle has `battle_type` equal to the mode, `league_type` the match tier and `winner_id` null. Forfeiters earn nothing and the ready robots' byes are separate rows, so nothing is owed for that battle.
 
    An account reset (#294) also produces hits: it deletes the reset stable's participant rows, so a bye or walkover whose only participant was a reset robot has zero participants afterwards. Such a walkover was paid when the expected `buildByeBattleIncomeEventId` / `buildForfeitBattleIncomeEventId` ledger row exists (reset keeps ledger rows), and `reset_logs.reset_at` for that stable is later than the battle.
 

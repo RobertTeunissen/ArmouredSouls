@@ -441,6 +441,7 @@ export type {
   ProfileAccolade,
   ProfileAchievement,
   ProfileStanding,
+  RobotCardSummary,
   RobotProfile,
 } from './robot-profile';
 export type {
@@ -470,8 +471,13 @@ export type {
   WhatIfOverrides,
 } from './practice-arena';
 export type {
+  CompletedTournament,
+  PlayerTournamentOverview,
   ResolvedParticipant,
+  RunningTournament,
   SeedEntry,
+  TournamentEntry,
+  TournamentKind,
 } from './tournaments';
 export type {
   RecordOwnerDisplay,

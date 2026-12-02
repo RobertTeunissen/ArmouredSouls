@@ -16,7 +16,7 @@
  * - no turn starts while a cutover is in progress;
  * - a scheduler step and an admin bulk step run one after the other; an
  *   expired lease is taken over, a live one is waited for;
- * - a negative start balance runs Free_Upkeep, buys nothing and alerts;
+ * - a negative start balance runs Free_Upkeep, buys nothing and logs it (log-only, no Discord alert);
  * - a profile activated after the last non-boundary settlement first acts in
  *   the next `season_open` step;
  * - Free_Upkeep and Robot_Fitout paths deferred from task 5.5 (C06-3): a
@@ -36,6 +36,7 @@ import {
   type TurnStepInput,
 } from '../../src/services/automaton/automatonTurnService';
 import { setAlertSender } from '../../src/services/automaton/automatonObservability';
+import logger from '../../src/config/logger';
 import { getProgramSwitch, setProgramSwitch } from '../../src/services/automaton/programSwitch';
 import { activateProfile, addBlueprint, createDraft } from '../../src/services/automaton/automatonProfileService';
 import { deleteAutomatonStables } from '../helpers/automatonStable';
@@ -277,7 +278,7 @@ describe('cohort, cutover and lease (R7.5, R7.9)', () => {
 });
 
 describe('negative balance and late activation (R7.2, R11.8)', () => {
-  it('runs Free_Upkeep, buys nothing and alerts when a turn starts with a negative balance', async () => {
+  it('runs Free_Upkeep, buys nothing and logs (never sends) a turn that starts with a negative balance', async () => {
     const stable = await activate(await draft([TWINS]), -5_000);
     const blueprint = await prisma.automatonRobotBlueprint.findFirstOrThrow({ where: { profileId: stable.profileId, slotIndex: 1 } });
     // A live robot whose stance and yield drifted from its blueprint (offensive, 15).
@@ -288,6 +289,7 @@ describe('negative balance and late activation (R7.2, R11.8)', () => {
       },
     });
     alerts.length = 0;
+    const info = jest.spyOn(logger, 'info');
     const ledgerBefore = (await prisma.financialLedger.findFirst({ orderBy: { id: 'desc' }, select: { id: true } }))?.id ?? 0;
     const summary = await runTurnStep(step(), only(stable));
     expect(summary.completed).toBe(1);
@@ -295,7 +297,10 @@ describe('negative balance and late activation (R7.2, R11.8)', () => {
     expect(row).toMatchObject({ status: 'completed', startBalance: -5_000, creditsSpent: 0, actions: [] });
     // Nothing bought: no debit. (A free stance change may earn the stance achievement's reward, as for a player.)
     expect(await prisma.financialLedger.count({ where: { userId: stable.userId, amount: { lt: 0 }, id: { gt: ledgerBefore } } })).toBe(0);
-    expect(alerts.some((m) => m.includes(stable.catalogueKey) && /negative/i.test(m))).toBe(true);
+    // Economy state changes are log-only: logged at info level, not sent to Discord.
+    expect(info.mock.calls.some(([m]) => String(m).includes(`automaton_negative_balance ${stable.catalogueKey}`))).toBe(true);
+    expect(alerts.some((m) => m.includes(stable.catalogueKey) && /negative/i.test(m))).toBe(false);
+    info.mockRestore();
     // Free_Upkeep's blueprint sync ran (free): stance and yield follow the blueprint.
     expect(await prisma.robot.findUniqueOrThrow({ where: { id: robot.id } })).toMatchObject({ stance: 'offensive', yieldThreshold: 15 });
   });

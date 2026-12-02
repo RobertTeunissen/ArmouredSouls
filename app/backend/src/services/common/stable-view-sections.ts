@@ -161,6 +161,18 @@ export function participantOutcome(row: RecentParticipantRow): ResultOutcome | n
   return battle.winningSide === row.team ? 'win' : 'loss';
 }
 
+/** Battles in each robot card's form strip (dashboard and stable roster). */
+export const ROBOT_CARD_FORM_LIMIT = 5;
+
+/** Each robot's own latest battles, for the robot cards: one small query per robot. */
+export async function getRobotForms(
+  robots: ReadonlyArray<{ id: number; name: string }>,
+  limit: number = ROBOT_CARD_FORM_LIMIT,
+): Promise<Map<number, RecentResult[]>> {
+  const forms = await Promise.all(robots.map((robot) => getRecentResults([robot], limit)));
+  return new Map(robots.map((robot, i) => [robot.id, forms[i]]));
+}
+
 /** The stable's latest battles, newest first, one entry per robot that fought. */
 export async function getRecentResults(
   robots: ReadonlyArray<{ id: number; name: string }>,

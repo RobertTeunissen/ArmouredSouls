@@ -2,8 +2,8 @@
 
 **Project**: Armoured Souls  
 **Document Type**: Product Requirements Document (PRD)  
-**Version**: v2.2\
-**Date**: October 15, 2026\
+**Version**: v2.3\
+**Date**: December 2, 2026\
 **Status**: Phase 1 & 2 Complete ✅
 
 ---
@@ -27,6 +27,9 @@
   - Cross-referenced with PRD_PRESTIGE_AND_FAME.md
 - **v2.2 (Oct 15, 2026): Battle-time readiness alerts (#536)**
   - Robot readiness rung split into forfeit risk, no weapon and incomplete loadout, using the robot page's readiness rule
+- **v2.3 (Dec 2, 2026): Robot cards and tournament card**
+  - Robot cards show this season's tier per mode and the last five battles instead of the 1v1 League/LP line and the lifetime record; readiness uses the shared loadout rule ("Needs repair" is a separate line, the HP bar is gone); the loadout is listed. Data: `GET /api/robots/card-summaries`
+  - The tournament card and the champion notice read `GET /api/tournaments/overview`
 
 ---
 
@@ -104,14 +107,14 @@ The Dashboard Page (`/dashboard`) is the most critical page in Armoured Souls - 
      4. then no subscriptions → slots free → tuning → damaged, unchanged. The two subscription rungs ("Manage Subscriptions", "View Subscriptions") open the Booking Office (`/booking-office`), where subscriptions are managed (#607; they used to open the robot's public profile)
    - Each rung names the first matching robot and adds "(+N more)" for the rest
 
-4. **Visual Robot Cards** - `RobotDashboardCard.tsx`
-   - Compact layout (96x96px portrait placeholder)
-   - HP bars with color coding (Green/Yellow/Red)
-   - Battle readiness badges (Ready/Needs Repair/No Weapon)
-   - ELO, League, League Points display
-   - W/L/D record with win rate
-   - Click card to navigate to detail page
-   - Responsive grid (1/2/3 columns)
+4. **Visual Robot Cards** - `RobotDashboardCard.tsx` (shared with the /stables roster Cards view)
+   - Portrait (128 px, 64 px on phones), name (two lines before truncating), ELO
+   - "⚠ Not battle ready: {reason}" from the shared loadout rule (`app/shared/utils/loadout-readiness.ts`; HP is not a criterion, automatic repair runs before every battle) and "🔧 Needs repair" when HP is below max
+   - Tier in each of the six tiered modes (`ModeStrip`), this season
+   - Last five battles across all modes (`FormStrip`: green win, gold 1st, red loss, grey other; result in the hover text)
+   - Loadout line ("Plasma Rifle + Combat Shield")
+   - Data: the robot store plus `GET /api/robots/card-summaries` (standings and each robot's own last five battles, one request for the roster)
+   - Click card to open the Workshop; responsive grid (1/2/3 columns)
 
 5. **HP Bar Component** - `HPBar.tsx`
    - Color-coded health bars
@@ -120,10 +123,7 @@ The Dashboard Page (`/dashboard`) is the most critical page in Armoured Souls - 
    - Smooth transitions
    - Reusable across pages
 
-6. **Battle Readiness Badge** - `BattleReadinessBadge.tsx`
-   - Status indicators
-   - Ready (green ✓), Needs Repair (red ⚠), No Weapon (yellow !)
-   - Clear visual communication
+6. **Battle Readiness** - shown as text on the robot card (the `BattleReadinessBadge` component was removed in v2.3)
 
 7. **Enhanced Empty State** - `DashboardPage.tsx`
    - Welcoming message for new players

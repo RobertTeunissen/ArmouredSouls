@@ -52,6 +52,7 @@ describe('alerts (R11.8)', () => {
       await alertInvalidParameters('light-labs', { trigger: 'preparation', seasonNumber: 4, slot: 2 }, 'pinned Strategy_Version duo.v3 has no Strategy_Definition_File'),
       await alertNegativeBalance('white-base', { trigger: 'season_open', seasonNumber: 5, slot: 0 }, -12_500),
       await alertSavingStreak('planet-express', 'tycoon.v1.07.facility.training_facility', 15),
+      await alertBalanceRecovered('light-labs', TURN, 4_000),
       await alertUpkeepIssues('clone-legion', TURN, [{ part: 'teams', code: 'AUTOMATON_TEAM_NAME_MISSING', message: 'No Team_Names entry for 2v2 team 3' }]),
       await alertStepBudgetExhausted(TURN, {
         // Late settlement: a step starting at 04:00 gets 08:00 − 15 min, earlier than the 6 h cap.
@@ -64,14 +65,31 @@ describe('alerts (R11.8)', () => {
     expect(messages[0]).toContain('light-labs: season 4 prep 2 ended invalid_parameters: pinned Strategy_Version duo.v3');
     expect(messages[1]).toContain('white-base: season 5 start started at ₡-12,500');
     expect(messages[2]).toContain('planet-express: saving for tycoon.v1.07.facility.training_facility for 15 consecutive turns (informational');
-    expect(messages[3]).toContain('clone-legion: season 4 cycle 17: 1 issue(s), retried next turn: teams AUTOMATON_TEAM_NAME_MISSING');
-    expect(messages[4]).toBe(
+    expect(messages[3]).toBe('✅ Automaton balance recovered — light-labs: season 4 cycle 17 started at ₡4,000 after a negative balance');
+    expect(messages[4]).toContain('clone-legion: season 4 cycle 17: 1 issue(s), retried next turn: teams AUTOMATON_TEAM_NAME_MISSING');
+    expect(messages[5]).toBe(
       '🚨 Automaton Turn_Step deadline reached — Turn_Step season 4 cycle 17: 4 stable(s) not started before the deadline '
       + 'after 13501 s and skipped (step_budget_exhausted); they act at their next turn. '
       + 'Deadline: before the next scheduled job at 08:00 UTC, budget 13500 s, 3 in parallel',
     );
-    expect(messages[5]).toContain('Catalogue_Sync: 1 conflict(s): jaeger-corps: stable name taken');
-    expect(sendMonitoringAlert).toHaveBeenCalledTimes(6);
+    expect(messages[6]).toContain('Catalogue_Sync: 1 conflict(s): jaeger-corps: stable name taken');
+    // Negative balance, recovered and saving streak are log-only.
+    expect(sendMonitoringAlert).toHaveBeenCalledTimes(4);
+    expect(sendMonitoringAlert).not.toHaveBeenCalledWith(messages[1]);
+    expect(sendMonitoringAlert).not.toHaveBeenCalledWith(messages[2]);
+    expect(sendMonitoringAlert).not.toHaveBeenCalledWith(messages[3]);
+  });
+
+  it('logs the economy kinds at info level and never sends them', async () => {
+    await alertNegativeBalance('a', TURN, -1);
+    await alertBalanceRecovered('b', TURN, 1);
+    await alertSavingStreak('c', 'goal', 15);
+
+    expect(sendMonitoringAlert).not.toHaveBeenCalled();
+    expect(logger.error).not.toHaveBeenCalled();
+    expect(logger.info).toHaveBeenCalledWith(expect.stringContaining('[automaton-alert] automaton_negative_balance a'));
+    expect(logger.info).toHaveBeenCalledWith(expect.stringContaining('[automaton-alert] automaton_balance_recovered b'));
+    expect(logger.info).toHaveBeenCalledWith(expect.stringContaining('[automaton-alert] automaton_saving_streak c'));
   });
 
   it('names the cap or the 300 s floor when they set the Turn_Step deadline', async () => {
@@ -116,8 +134,8 @@ describe('alerts (R11.8)', () => {
 describe('alert digest (one webhook message per kind per Turn_Step)', () => {
   it('logs each alert at once but sends nothing until flushed', async () => {
     const digest = createAlertDigest();
-    await alertNegativeBalance('a', TURN, -1, digest);
-    await alertNegativeBalance('b', TURN, -2, digest);
+    await alertTurnFailed('a', TURN, 'X', 'x', digest);
+    await alertTurnFailed('b', TURN, 'Y', 'y', digest);
 
     expect(sendMonitoringAlert).not.toHaveBeenCalled();
     expect(logger.error).toHaveBeenCalledTimes(2);
@@ -126,33 +144,34 @@ describe('alert digest (one webhook message per kind per Turn_Step)', () => {
   it('sends one message per kind, in first-raised order, listing every stable', async () => {
     const digest = createAlertDigest();
     digest.negativeBalanceTotal = 7;
-    await alertNegativeBalance('white-base', TURN, -12_500, digest);
+    await alertUpkeepIssues('white-base', TURN, [{ part: 'teams', code: 'A', message: 'a' }], digest);
     await alertTurnFailed('dalek-empire', TURN, 'INSUFFICIENT_CREDITS', 'Insufficient credits', digest);
     await alertNegativeBalance('clone-legion', TURN, -3_000, digest);
-    await alertBalanceRecovered('light-labs', TURN, 4_000, digest);
+    await alertUpkeepIssues('light-labs', TURN, [{ part: 'tuning', code: 'B', message: 'b' }], digest);
+    await alertBalanceRecovered('jaeger-corps', TURN, 4_000, digest);
+    await alertSavingStreak('planet-express', 'goal', 15, digest);
 
     const messages = await flushAlertDigest(digest, TURN);
 
-    expect(messages).toHaveLength(3);
+    // The log-only economy kinds never enter the digest.
+    expect(messages).toHaveLength(2);
     expect(messages[0]).toBe(
-      '⚠️ Automaton balance turned negative — season 4 cycle 17: 2 stable(s) (7 stable(s) negative in total)'
-      + '\n• white-base: season 4 cycle 17 started at ₡-12,500; upkeep only, nothing can be bought'
-      + '\n• clone-legion: season 4 cycle 17 started at ₡-3,000; upkeep only, nothing can be bought',
+      '⚠️ Automaton upkeep issue — season 4 cycle 17: 2 stable(s)'
+      + '\n• white-base: season 4 cycle 17: 1 issue(s), retried next turn: teams A (a)'
+      + '\n• light-labs: season 4 cycle 17: 1 issue(s), retried next turn: tuning B (b)',
     );
     // A kind with one stable keeps the single-alert text.
     expect(messages[1]).toBe('🚨 Automaton turn failed — dalek-empire: season 4 cycle 17 failed with INSUFFICIENT_CREDITS: Insufficient credits');
-    expect(messages[2]).toBe(
-      '✅ Automaton balance recovered — light-labs: season 4 cycle 17 started at ₡4,000 after a negative balance (7 stable(s) negative in total)',
-    );
-    expect(sendMonitoringAlert).toHaveBeenCalledTimes(3);
+    expect(sendMonitoringAlert).toHaveBeenCalledTimes(2);
     expect(digest.entries.size).toBe(0);
     expect(digest.negativeBalanceTotal).toBe(0);
     expect(await flushAlertDigest(digest, TURN)).toEqual([]);
   });
 
-  it('sends no balance message for a step where stables only stayed negative', async () => {
+  it('only logs the negative-balance count, never sends it', async () => {
     const digest = createAlertDigest();
     digest.negativeBalanceTotal = 3;
+    await alertNegativeBalance('a', TURN, -1, digest);
 
     expect(await flushAlertDigest(digest, TURN)).toEqual([]);
     expect(sendMonitoringAlert).not.toHaveBeenCalled();

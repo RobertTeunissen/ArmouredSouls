@@ -246,7 +246,7 @@ describe('loadStableFacts (Spec #55 task 5.1)', () => {
         robot1Credits: 7_000, robot1StreamingRevenue: 500, robot1FinalHP: 0, robot1Destroyed: true,
       })).id);
       battleIds.push((await createTestBattle({
-        robot1Id: r1, robot2Id: r3, battleType: 'koth', leagueType: 'koth', robot1Credits: 4_000, robot1StreamingRevenue: 1_000, robot1FinalHP: 5,
+        robot1Id: r1, robot2Id: r3, battleType: 'koth', leagueType: 'silver', robot1Credits: 4_000, robot1StreamingRevenue: 1_000, robot1FinalHP: 5,
       })).id);
       // A forfeit is never simulated and is left out.
       battleIds.push((await createTestBattle({ robot1Id: r1, robot2Id: r3, battleType: 'tag_team', robot1Credits: 9_999, robot1Forfeited: true })).id);

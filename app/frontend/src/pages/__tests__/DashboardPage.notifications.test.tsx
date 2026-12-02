@@ -57,7 +57,8 @@ vi.mock('../../utils/api', () => ({
   api: {
     get: vi.fn().mockImplementation((url: string) => {
       if (url === '/api/leagues/tier-changes/unseen') return Promise.resolve({ changes: [] });
-      if (url === '/api/tournaments') return Promise.resolve({ tournaments: [] });
+      if (url === '/api/tournaments/overview') return Promise.resolve({ running: [], completed: [] });
+      if (url === '/api/robots/card-summaries') return Promise.resolve({ robots: [] });
       return Promise.resolve({});
     }),
     post: vi.fn(),

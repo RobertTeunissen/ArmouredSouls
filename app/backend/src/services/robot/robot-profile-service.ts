@@ -11,8 +11,8 @@ import prisma from '../../lib/prisma';
 import { getAchievementById } from '../../config/achievements';
 import { achievementService } from '../achievement';
 import { holderCount } from '../achievement/rarityHolders';
-import { getRecentResults, getRobotStandings } from '../common/stable-view-sections';
-import type { ProfileAccolade, ProfileAchievement, ProfileStanding, PublicRobotStanding, RobotProfile } from '../../shared/types';
+import { getRecentResults, getRobotForms, getRobotStandings } from '../common/stable-view-sections';
+import type { ProfileAccolade, ProfileAchievement, ProfileStanding, PublicRobotStanding, RobotCardSummary, RobotProfile } from '../../shared/types';
 
 /** Battles in the profile's form strip. */
 export const PROFILE_FORM_LIMIT = 10;
@@ -74,6 +74,27 @@ async function robotAccolades(userId: number, robotName: string): Promise<Profil
     take: 5,
     select: { seasonNumber: true, category: true, rank: true, value: true, valueLabel: true, mode: true },
   });
+}
+
+/**
+ * Standings and latest battles of every robot the user owns, for the
+ * dashboard robot cards.
+ */
+export async function getRobotCardSummaries(userId: number): Promise<RobotCardSummary[]> {
+  const robots = await prisma.robot.findMany({
+    where: { userId },
+    select: { id: true, name: true },
+    orderBy: { id: 'asc' },
+  });
+  const [standingsByRobot, forms] = await Promise.all([
+    getRobotStandings(robots.map((r) => r.id)),
+    getRobotForms(robots),
+  ]);
+  return robots.map((robot) => ({
+    robotId: robot.id,
+    standings: standingsByRobot.get(robot.id) ?? [],
+    form: forms.get(robot.id) ?? [],
+  }));
 }
 
 /** The public profile of a robot, or null when it does not exist. */

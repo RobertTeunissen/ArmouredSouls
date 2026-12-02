@@ -27,25 +27,25 @@ interface CompactBattleCardProps {
 const TEAM_TOURNAMENT_TYPES = new Set(['tournament_2v2', 'tournament_3v3']);
 const TEAM_LEAGUE_TYPES = new Set(['league_2v2', 'league_3v3']);
 
-/** Header line: mode name, tournament and round, or the league tier at battle time. */
-function battleTypeText(battle: BattleHistory): string {
-  const type = battle.battleType;
-  if (type === 'koth') return 'King of the Hill';
-  if (type === 'grand_melee') return 'Grand Melee';
-  const isTournament = type === 'tournament_1v1' || TEAM_TOURNAMENT_TYPES.has(type ?? '');
-  if (isTournament) {
+/**
+ * The detail next to the event badge: the tournament number and round, or the
+ * league tier at battle time (every non-tournament mode is a tiered league).
+ */
+function eventDetailText(battle: BattleHistory, eventLabel: string): string {
+  const type = battle.battleType ?? '';
+  if (type === 'tournament_1v1' || TEAM_TOURNAMENT_TYPES.has(type)) {
     const roundName = battle.tournamentRound && battle.tournamentMaxRounds
       ? getTournamentRoundName(battle.tournamentRound, battle.tournamentMaxRounds)
       : '';
-    const round = roundName ? ` • ${roundName}` : '';
-    if (battle.tournamentName) return `${battle.tournamentName}${round}`;
-    if (type === 'tournament_1v1') return `Tournament${round}`;
-    return `${type === 'tournament_2v2' ? '2v2' : '3v3'} Tournament${round}`;
+    // Generated names repeat the badge ("1v1 Tournament #2"): keep only "#2".
+    const name = battle.tournamentName?.startsWith(`${eventLabel} `)
+      ? battle.tournamentName.slice(eventLabel.length + 1)
+      : battle.tournamentName ?? '';
+    return [name, roundName].filter(Boolean).join(' • ');
   }
-  // Tag team has no league at battle time on old rows: Bronze, like the other leagues.
-  if (type === 'tag_team') return `${getLeagueTierName(battle.leagueType || 'bronze')} League`;
-  if (battle.leagueType) return `${getLeagueTierName(battle.leagueType)} League`;
-  return 'League Match';
+  // Old tag team rows have no league at battle time: Bronze, like the other leagues.
+  const tier = battle.leagueType || (type === 'tag_team' ? 'bronze' : '');
+  return tier ? getLeagueTierName(tier) : '';
 }
 
 /** Left border: the mode colour, except 1v1 leagues which show the outcome. */
@@ -105,8 +105,13 @@ const CompactBattleCard: FC<CompactBattleCardProps> = ({
 
   // Use shared mode config for consistent icon/badge/color across all views
   const modeConfig = getModeConfig(battle.battleType);
-  const modeBadgeLabel = isFFA ? 'FFA' : modeConfig.label;
-  const typeText = battleTypeText(battle);
+  const eventLabel = modeConfig.eventLabel;
+  const detailText = eventDetailText(battle, eventLabel);
+  const eventBadge = (layoutClass: string): ReactNode => (
+    <span className={`flex-shrink-0 whitespace-nowrap text-xs px-1.5 py-0.5 rounded font-semibold ${layoutClass} ${modeConfig.badgeColor}`}>
+      {eventLabel}
+    </span>
+  );
 
   // Team modes show team names from the viewer's side. Robot 1 is always on
   // team 1, so without participant data the owner decides the side.
@@ -194,31 +199,25 @@ const CompactBattleCard: FC<CompactBattleCardProps> = ({
 
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-0.5">
-            <span className={`text-xs px-1.5 py-0.5 rounded font-semibold ${modeConfig.badgeColor}`}>
-              {modeBadgeLabel}
-            </span>
-            <div className="text-xs text-secondary">
-              {typeText}
+            {/* Fixed width (fits "King of the Hill") so the detail starts at the same x on every row. */}
+            {eventBadge('w-32 text-center')}
+            <div className="min-w-0 truncate text-xs text-secondary">
+              {detailText}
             </div>
           </div>
           {matchup('font-medium text-xs truncate')}
         </div>
 
-        <div className="flex-shrink-0 w-28 text-xs text-secondary">
+        <div className="flex-shrink-0 w-32 text-xs text-secondary whitespace-nowrap">
           {formatDateTime(battle.createdAt)}
         </div>
 
-        {/* Prestige & Fame Indicators */}
-        {(prestige != null && prestige > 0) || (fame != null && fame > 0) ? (
-          <div className="flex-shrink-0 flex items-center gap-2">
-            {prestige != null && prestige > 0 && (
-              <span className="text-xs font-medium text-info">⭐+{prestige}</span>
-            )}
-            {fame != null && fame > 0 && (
-              <span className="text-xs font-medium text-warning">🎖️+{fame}</span>
-            )}
-          </div>
-        ) : null}
+        {/* Prestige & Fame: fixed slots, rendered even when empty, so every
+            row keeps the date, ELO and credit columns in the same place. */}
+        <div className="flex-shrink-0 w-28 flex items-center gap-1 text-xs font-medium whitespace-nowrap">
+          <span className="w-12 text-info">{prestige != null && prestige > 0 ? `⭐+${prestige}` : ''}</span>
+          <span className="w-14 text-warning">{fame != null && fame > 0 ? `🎖️+${fame}` : ''}</span>
+        </div>
 
         {/* ELO Change / Zone Score */}
         <div className="flex-shrink-0 w-20 text-center">
@@ -229,8 +228,8 @@ const CompactBattleCard: FC<CompactBattleCardProps> = ({
           )}
         </div>
 
-        <div className="flex-shrink-0 w-16 text-right">
-          <div className="text-xs font-medium text-foreground">₡{totalCredits.toLocaleString()}</div>
+        <div className="flex-shrink-0 w-20 text-right">
+          <div className="text-xs font-medium text-foreground whitespace-nowrap">₡{totalCredits.toLocaleString()}</div>
         </div>
 
         <div className="flex-shrink-0 w-6 text-center text-primary text-sm">
@@ -244,17 +243,15 @@ const CompactBattleCard: FC<CompactBattleCardProps> = ({
           <div className="flex items-center gap-1.5">
             <span className="text-base">{modeConfig.icon}</span>
             {outcomeBadge('')}
-            <span className={`text-xs px-1.5 py-0.5 rounded font-semibold ${modeConfig.badgeColor}`}>
-              {modeBadgeLabel}
-            </span>
           </div>
           <div className="text-xs text-secondary">
             {formatDateTime(battle.createdAt)}
           </div>
         </div>
 
-        <div className="text-xs text-secondary mb-1.5">
-          {typeText}
+        <div className="flex items-center gap-2 mb-1.5">
+          {eventBadge('')}
+          <span className="min-w-0 truncate text-xs text-secondary">{detailText}</span>
         </div>
 
         <div className="mb-1.5">

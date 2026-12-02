@@ -334,7 +334,9 @@ async function processGrandMeleeBattle(
     data: {
       winnerId: winnerId,
       battleType: 'grand_melee',
-      leagueType: tierByRobot.get(winnerId ?? 0) ?? 'bronze',
+      // The instance the match was scheduled in, like every other league mode.
+      leagueType: match.leagueType ?? 'bronze',
+      leagueInstanceId: match.leagueInstanceId,
       ...(await encodeBattleLog(CombatMessageGenerator.buildKothBattleLog({
         events: simResult.events,
         participantCount: totalParticipants,
@@ -474,6 +476,7 @@ async function processGrandMeleeBattle(
       await logPlacementBattleAuditEvents({
         battleId: battle.id,
         mode: 'grand_melee',
+        tier: battle.leagueType,
         durationSeconds: simResult.durationSeconds,
         participants: preparedParticipants,
         forfeited,

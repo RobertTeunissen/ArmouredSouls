@@ -125,8 +125,10 @@ export function modeDetail(row: Pick<BattleListRow, 'battleType' | 'leagueType' 
   if (row.tournament) {
     return row.tournament.round !== null ? `${row.tournament.name} · Round ${row.tournament.round}` : row.tournament.name;
   }
-  if (row.battleType === 'koth') return `${row.participantCount} robots`;
-  if (row.battleType === 'grand_melee') return `${row.participantCount} robots · ${capitalize(row.leagueType)}`;
+  if (row.battleType === 'koth' || row.battleType === 'grand_melee') {
+    const league = row.leagueInstanceId ? `${capitalize(row.leagueType)} · ${row.leagueInstanceId}` : capitalize(row.leagueType);
+    return `${row.participantCount} robots · ${league}`;
+  }
   return row.leagueInstanceId ? `${capitalize(row.leagueType)} · ${row.leagueInstanceId}` : capitalize(row.leagueType);
 }
 

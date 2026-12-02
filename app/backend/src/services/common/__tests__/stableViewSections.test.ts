@@ -19,10 +19,12 @@ jest.mock('../../../lib/prisma', () => ({
 
 import {
   getRecentResults,
+  getRobotForms,
   getRobotStandings,
   getTopAccolades,
   participantOutcome,
   RECENT_RESULTS_LIMIT,
+  ROBOT_CARD_FORM_LIMIT,
 } from '../stable-view-sections';
 
 interface Row {
@@ -170,6 +172,29 @@ describe('getRecentResults', () => {
 
   it('returns nothing for a stable without robots', async () => {
     expect(await getRecentResults([])).toEqual([]);
+    expect(mockParticipantFindMany).not.toHaveBeenCalled();
+  });
+});
+
+describe('getRobotForms', () => {
+  it("gives each robot its own last battles, even when a stablemate fought more recently", async () => {
+    // Robot 1 fought the newest battles; robot 2's last ones are older.
+    mockParticipantFindMany.mockImplementation(async (args: { where: { robotId: { in: number[] } } }) => {
+      const [robotId] = args.where.robotId.in;
+      const ids = robotId === 1 ? [100, 99, 98, 97, 96, 95] : [50, 49];
+      return ids.map((battleId) => ({ battleId, robotId, team: 1, placement: null, battle: battle({ winnerId: robotId }) }));
+    });
+
+    const forms = await getRobotForms([{ id: 1, name: 'A' }, { id: 2, name: 'B' }]);
+
+    expect(forms.get(1)?.map((r) => r.battleId)).toEqual([100, 99, 98, 97, 96]);
+    expect(forms.get(2)?.map((r) => r.battleId)).toEqual([50, 49]);
+    expect(forms.get(2)?.[0].entries).toEqual([expect.objectContaining({ robotId: 2, outcome: 'win' })]);
+    expect(ROBOT_CARD_FORM_LIMIT).toBe(5);
+  });
+
+  it('is empty for no robots', async () => {
+    expect((await getRobotForms([])).size).toBe(0);
     expect(mockParticipantFindMany).not.toHaveBeenCalled();
   });
 });

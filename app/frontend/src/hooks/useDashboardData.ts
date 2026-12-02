@@ -18,6 +18,7 @@ import { useEffect, useState } from 'react';
 import { getTutorialState } from '../utils/onboardingApi';
 import { api } from '../utils/api';
 import { getMyTeamBattles, TeamBattle } from '../utils/teamBattleApi';
+import { getTournamentOverview } from '../utils/tournamentApi';
 import { fetchTuningAllocationSummaries } from '../utils/robotApi';
 import { fetchCycleProgressSummary } from '../utils/dashboardApi';
 import { useRobotStore, useStableStore } from '../stores';
@@ -27,18 +28,6 @@ import type { CycleProgressSummary, TierChange, TierChangesResponse, TuningAlloc
 
 /** Tournament wins are only celebrated for this long afterwards. */
 const CHAMPION_WINDOW_MS = 48 * 60 * 60 * 1000;
-
-interface CompletedTournament {
-  id: number;
-  name: string;
-  participantType: string;
-  completedAt: string | null;
-  winner: {
-    id: number;
-    name: string;
-    user: { id: number; username: string; stableName: string | null };
-  } | null;
-}
 
 export interface DashboardData {
   tierChanges: TierChange[];
@@ -125,20 +114,20 @@ export function useDashboardData(
       .then(data => { if (!cancelled) setTierChanges(data.changes); })
       .catch(() => { /* an unseen-change banner is optional */ });
 
-    api.get<{ tournaments: CompletedTournament[] }>('/api/tournaments', { params: { status: 'completed' } })
+    getTournamentOverview()
       .then(data => {
         if (cancelled) return;
         const cutoff = Date.now() - CHAMPION_WINDOW_MS;
         setRecentChampions(
-          (data.tournaments ?? [])
-            .filter(t => t.winner && t.completedAt && new Date(t.completedAt).getTime() > cutoff)
-            .map(t => ({
-              tournamentId: t.id,
-              tournamentName: t.name,
-              participantType: t.participantType,
-              winnerName: t.winner!.name,
-              isMyWin: t.winner!.user.id === userId,
-            })),
+          data.completed.flatMap(t => (t.champion && t.completedAt && new Date(t.completedAt).getTime() > cutoff
+            ? [{
+                tournamentId: t.id,
+                tournamentName: t.name,
+                participantType: t.participantType,
+                winnerName: t.champion.name,
+                isMyWin: t.champion.stable?.id === userId,
+              }]
+            : [])),
         );
       })
       .catch(() => { /* champion celebrations are optional */ });

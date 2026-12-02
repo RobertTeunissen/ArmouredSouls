@@ -71,13 +71,12 @@ test.describe('Dashboard Page', () => {
     // The seeded test_user_001 has robots — assert "My Robots" heading is visible
     await expect(page.getByRole('heading', { name: 'My Robots' })).toBeVisible();
 
-    // Robot cards have role="button" and contain ELO info
-    const robotCards = page.getByRole('button').filter({ hasText: 'ELO:' });
-    await expect(robotCards.first()).toBeVisible();
-
-    // Verify robot card contains expected information fields
-    await expect(page.getByText('ELO:').first()).toBeVisible();
-    await expect(page.getByText('League:').first()).toBeVisible();
+    // Robot cards are links to the Workshop with ELO, the tier per mode and the last battles
+    const robotCard = page.getByRole('link', { name: /, open in the Workshop$/ }).first();
+    await expect(robotCard).toBeVisible();
+    await expect(robotCard.getByText('ELO')).toBeVisible();
+    await expect(robotCard.getByRole('list', { name: 'Tier per mode' })).toBeVisible();
+    await expect(robotCard.getByText(/^Last \d$/)).toBeVisible();
   });
 
   test('should be responsive on tablet', async ({ page }) => {

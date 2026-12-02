@@ -99,11 +99,7 @@ export async function createThinInstanceByes(
  * `resolvePlacementModeBye` adapter in each orchestrator — the same adapter
  * written twice, inside the spec whose purpose is removing duplicated bye logic.
  *
- * `leagueType` follows each mode's existing fought-row convention rather than
- * being made uniform: `kothBattleOrchestrator` writes the literal `'koth'` and
- * `grandMeleeBattleOrchestrator` writes the tier. A bye row that answers existing
- * queries the same way a fought row does is worth more than cosmetic consistency
- * between two bye rows, and the tier is always recoverable from the queued row.
+ * The battle row carries the match tier and league instance, like fought rows.
  *
  * No LP, no placement, no `totalMatches` and no ELO: the Bye_Mode_Table declares
  * `standingMode: null` and `updatesElo: false` for both modes, so the writer
@@ -115,6 +111,7 @@ export async function resolvePlacementBye(
   mode: 'koth' | 'grand_melee',
   robotIds: number[],
   tier?: string,
+  leagueInstanceId: string | null = null,
 ): Promise<void> {
   // Imported lazily to keep this module free of a battle-service import cycle.
   const { resolveByeEvent } = await import('../battle/byeResolutionService');
@@ -141,7 +138,8 @@ export async function resolvePlacementBye(
       stableUserId: robot.userId,
       battle: {
         battleType: mode,
-        leagueType: mode === 'koth' ? 'koth' : resolvedTier,
+        leagueType: resolvedTier,
+        leagueInstanceId,
         // A Placement_Mode bye produces no placement and no advancement, so
         // there is nothing a winnerId could truthfully mean.
         winnerId: null,
@@ -212,7 +210,6 @@ export async function resolveBelowMinimumField(
   const standingsService = (await import('../standings/standingsService')).default;
 
   const tier = match.leagueType ?? 'bronze';
-  const battleLeagueType = mode === 'koth' ? 'koth' : tier;
   const totalParticipants = ready.length + forfeited.length;
   const placed = [...forfeited]
     .sort((a, b) => a.id - b.id)
@@ -225,7 +222,8 @@ export async function resolveBelowMinimumField(
     const battle = await prisma.battle.create({
       data: {
         battleType: mode,
-        leagueType: battleLeagueType,
+        leagueType: tier,
+        leagueInstanceId: match.leagueInstanceId,
         winnerId: null,
         durationSeconds: BYE_BATTLE_DURATION_SECONDS,
         winnerReward: 0,
@@ -378,7 +376,7 @@ export async function resolveBelowMinimumField(
             eloBefore: robot.elo,
             eloAfter: robot.elo,
           },
-          { id: battleId, battleType: mode, leagueType: battleLeagueType, durationSeconds: BYE_BATTLE_DURATION_SECONDS, eloChange: 0 },
+          { id: battleId, battleType: mode, leagueType: tier, durationSeconds: BYE_BATTLE_DURATION_SECONDS, eloChange: 0 },
           null,
           0,
           false,
@@ -393,7 +391,7 @@ export async function resolveBelowMinimumField(
 
   // ── 6. Byes, through the existing claim-first bye path at the match tier ──
   for (const bye of claim.byes) {
-    await resolvePlacementBye(bye.id, mode, [bye.robotId], tier);
+    await resolvePlacementBye(bye.id, mode, [bye.robotId], tier, match.leagueInstanceId);
   }
 
   logger.info(

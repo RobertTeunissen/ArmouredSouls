@@ -1,280 +1,66 @@
-import { useState } from 'react';
+/**
+ * Tournaments (/tournaments): the running 1v1, 2v2 and 3v3 tournaments with
+ * the player's entries in each, then this season's champions. Compact, so
+ * the whole page fits a desktop screen.
+ */
 import { useAuth } from '../contexts/AuthContext';
-import { useNavigate } from 'react-router-dom';
-import { listTournaments, Tournament, ParticipantType } from '../utils/tournamentApi';
 import { useApiQuery } from '../hooks/useApiQuery';
-import { getRoundLabel } from '../utils/bracketUtils';
-
-type TypeFilter = 'all' | 'robot' | 'team_2v2' | 'team_3v3';
-
-function getTypeBadge(participantType: ParticipantType) {
-  switch (participantType) {
-    case 'team_2v2':
-      return <span className="px-2 py-0.5 bg-purple-900/50 text-purple-300 rounded-full text-xs font-semibold">2v2</span>;
-    case 'team_3v3':
-      return <span className="px-2 py-0.5 bg-orange-900/50 text-orange-300 rounded-full text-xs font-semibold">3v3</span>;
-    default:
-      return <span className="px-2 py-0.5 bg-blue-900/50 text-blue-300 rounded-full text-xs font-semibold">1v1</span>;
-  }
-}
+import { getTournamentOverview } from '../utils/tournamentApi';
+import { TOURNAMENT_KIND_ORDER, TOURNAMENT_TYPE_LABELS } from '../utils/tournamentFormat';
+import { RunningTournamentCard } from '../components/tournament/RunningTournamentCard';
+import { ChampionsList } from '../components/tournament/ChampionsList';
 
 function TournamentsPage() {
   const { user } = useAuth();
-  const navigate = useNavigate();
-  const [filter, setFilter] = useState<'all' | 'active' | 'completed'>('all');
-  const [typeFilter, setTypeFilter] = useState<TypeFilter>('all');
-
   // A 401 ends the session in the API client; this page only reports other failures.
-  const query = useApiQuery(
-    (signal) => listTournaments(typeFilter === 'all' ? undefined : typeFilter as ParticipantType, signal),
-    [typeFilter],
-  );
-  const tournaments: Tournament[] = query.data?.tournaments ?? [];
-  const loading = query.loading;
-  const error = query.error ? 'Failed to load tournaments' : null;
-  const fetchTournaments = query.refetch;
+  const query = useApiQuery((signal) => getTournamentOverview(signal), []);
 
-  const getFilteredTournaments = () => {
-    if (filter === 'all') return tournaments;
-    return tournaments.filter(t => t.status === filter);
-  };
-
-  const getRoundName = (currentRound: number, maxRounds: number): string => {
-    return getRoundLabel(currentRound, maxRounds);
-  };
-
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case 'active':
-        return <span className="px-3 py-1 bg-green-900/50 text-success rounded-full text-sm font-semibold">🔴 Live</span>;
-      case 'completed':
-        return <span className="px-3 py-1 bg-surface-elevated text-secondary rounded-full text-sm font-semibold">✓ Completed</span>;
-      default:
-        return <span className="px-3 py-1 bg-surface-elevated text-secondary rounded-full text-sm">{status}</span>;
-    }
-  };
-
-  const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
-    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-  };
-
-  if (!user) {
-    return null;
-  }
-
-  const filteredTournaments = getFilteredTournaments();
-  const activeTournaments = tournaments.filter(t => t.status === 'active');
-  const completedTournaments = tournaments.filter(t => t.status === 'completed');
-
-  const typeFilterLabel = typeFilter === 'all' ? '' : typeFilter === 'robot' ? '1v1 ' : typeFilter === 'team_2v2' ? '2v2 ' : '3v3 ';
+  if (!user) return null;
+  const overview = query.data;
 
   return (
     <div className="min-h-screen bg-background text-white">
+      <div className="container mx-auto space-y-5 px-4 py-6 pb-24 lg:pb-8">
+        <header>
+          <h1 className="text-2xl font-bold sm:text-3xl">🏆 Tournaments</h1>
+          <p className="mt-1 text-sm text-secondary">
+            Booked robots and teams are entered at the draw · one round a day · lose once and you&apos;re out
+          </p>
+        </header>
 
-      <div className="container mx-auto px-4 py-8 pb-24 lg:pb-8">
-        {/* Header */}
-        <div className="mb-8">
-          <h1 className="text-4xl font-bold mb-2 flex items-center gap-3">
-            <span className="text-5xl">🏆</span>
-            Tournaments
-          </h1>
-          <p className="text-secondary">View active and past tournaments</p>
-        </div>
-
-        {/* Stats Overview */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
-          <div className="bg-surface p-6 rounded-lg border border-white/10">
-            <div className="text-3xl font-bold text-success">{activeTournaments.length}</div>
-            <div className="text-secondary text-sm">{typeFilterLabel}Active Tournaments</div>
-          </div>
-          <div className="bg-surface p-6 rounded-lg border border-white/10">
-            <div className="text-3xl font-bold text-secondary">{completedTournaments.length}</div>
-            <div className="text-secondary text-sm">{typeFilterLabel}Completed</div>
-          </div>
-        </div>
-
-        {/* Type Filter Row */}
-        <div className="flex gap-2 mb-4 flex-wrap">
-          {([
-            { value: 'all', label: 'All' },
-            { value: 'robot', label: '1v1' },
-            { value: 'team_2v2', label: '2v2' },
-            { value: 'team_3v3', label: '3v3' },
-          ] as const).map(({ value, label }) => (
-            <button
-              key={value}
-              onClick={() => setTypeFilter(value)}
-              className={`px-4 py-2 rounded-lg font-semibold text-sm transition-colors min-h-[44px] ${
-                typeFilter === value
-                  ? 'bg-primary text-white'
-                  : 'bg-surface border border-white/10 text-secondary hover:text-white hover:border-white/30'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-
-        {/* Status Filter Tabs */}
-        <div className="flex gap-2 mb-6 border-b border-white/10">
-          <button
-            onClick={() => setFilter('all')}
-            className={`px-4 py-2 font-semibold transition-colors min-h-[44px] ${
-              filter === 'all'
-                ? 'text-primary border-b-2 border-blue-400'
-                : 'text-secondary hover:text-secondary'
-            }`}
-          >
-            All ({tournaments.length})
-          </button>
-          <button
-            onClick={() => setFilter('active')}
-            className={`px-4 py-2 font-semibold transition-colors min-h-[44px] ${
-              filter === 'active'
-                ? 'text-primary border-b-2 border-blue-400'
-                : 'text-secondary hover:text-secondary'
-            }`}
-          >
-            Active ({activeTournaments.length})
-          </button>
-          <button
-            onClick={() => setFilter('completed')}
-            className={`px-4 py-2 font-semibold transition-colors min-h-[44px] ${
-              filter === 'completed'
-                ? 'text-primary border-b-2 border-blue-400'
-                : 'text-secondary hover:text-secondary'
-            }`}
-          >
-            Completed ({completedTournaments.length})
-          </button>
-        </div>
-
-        {/* Loading State */}
-        {loading && (
-          <div className="bg-surface p-8 rounded-lg text-center">
-            <p className="text-secondary">Loading tournaments...</p>
+        {query.loading && !overview && <p className="rounded-lg bg-surface px-4 py-3 text-sm text-secondary">Loading tournaments…</p>}
+        {query.error !== null && !query.loading && (
+          <div className="rounded-lg border border-error/50 bg-error/10 px-4 py-3 text-sm">
+            <p className="text-error">Failed to load tournaments</p>
+            <button type="button" onClick={query.refetch} className="mt-2 min-h-[44px] rounded bg-surface-elevated px-4">Retry</button>
           </div>
         )}
 
-        {/* Error State */}
-        {error && !loading && (
-          <div className="bg-red-900/20 border border-red-500 p-6 rounded-lg">
-            <p className="text-error">{error}</p>
-            <button
-              onClick={fetchTournaments}
-              className="mt-4 px-4 py-2 bg-red-600 hover:bg-red-700 rounded transition-colors min-h-[44px]"
-            >
-              Retry
-            </button>
-          </div>
-        )}
-
-        {/* Empty State */}
-        {!loading && !error && filteredTournaments.length === 0 && (
-          <div className="bg-surface p-12 rounded-lg text-center">
-            <div className="text-6xl mb-4">🏆</div>
-            <h3 className="text-xl font-semibold mb-2 text-secondary">No Tournaments Found</h3>
-            <p className="text-secondary">
-              {filter === 'all' ? 'No tournaments have been created yet.' : `No ${filter} tournaments.`}
-            </p>
-          </div>
-        )}
-
-        {/* Tournaments List */}
-        {!loading && !error && filteredTournaments.length > 0 && (
-          <div className="space-y-4">
-            {filteredTournaments.map((tournament) => (
-              <div
-                key={tournament.id}
-                className="bg-surface p-6 rounded-lg border-2 border-yellow-500/30 hover:border-yellow-500/50 transition-colors"
-              >
-                <div className="flex justify-between items-start mb-4">
-                  <div className="flex-1">
-                    <div className="flex items-center gap-3 mb-2 flex-wrap">
-                      <h3 className="text-2xl font-bold text-warning">{tournament.name}</h3>
-                      {getTypeBadge(tournament.participantType)}
-                      {getStatusBadge(tournament.status)}
-                    </div>
-                    <p className="text-secondary text-sm">Tournament #{tournament.id}</p>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
-                  <div>
-                    <div className="text-sm text-secondary">Participants</div>
-                    <div className="text-xl font-semibold">{tournament.totalParticipants}</div>
-                  </div>
-                  <div>
-                    <div className="text-sm text-secondary">Current Round</div>
-                    <div className="text-xl font-semibold">
-                      {tournament.status === 'active' ? (
-                        <span className="text-success">{getRoundName(tournament.currentRound, tournament.maxRounds)}</span>
-                      ) : tournament.status === 'completed' ? (
-                        <span className="text-secondary">Finished</span>
-                      ) : (
-                        <span className="text-warning">Not Started</span>
-                      )}
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-sm text-secondary">Total Rounds</div>
-                    <div className="text-xl font-semibold">{tournament.maxRounds}</div>
-                  </div>
-                  <div>
-                    <div className="text-sm text-secondary">Created</div>
-                    <div className="text-xl font-semibold text-sm">{formatDate(tournament.createdAt)}</div>
-                  </div>
-                </div>
-
-                {/* Winner Display */}
-                {tournament.status === 'completed' && tournament.winner && (
-                  <div className="bg-yellow-900/20 border border-yellow-500/50 p-4 rounded-lg">
-                    <div className="flex items-center gap-3">
-                      <span className="text-3xl">👑</span>
-                      <div>
-                        <div className="text-sm text-warning font-semibold">Champion</div>
-                        <div className="text-xl font-bold">{tournament.winner.name}</div>
-                        <div className="text-sm text-secondary">
-                          Owned by {tournament.winner.user?.stableName || tournament.winner.user?.username || 'Unknown'}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {/* Progress Bar for Active Tournaments */}
-                {tournament.status === 'active' && (
-                  <div className="mt-4">
-                    <div className="flex justify-between text-sm mb-2">
-                      <span className="text-secondary">Tournament Progress</span>
-                      <span className="text-secondary">
-                        Round {tournament.currentRound} of {tournament.maxRounds}
-                      </span>
-                    </div>
-                    <div className="w-full bg-surface-elevated rounded-full h-2">
-                      <div
-                        className="bg-yellow-500 h-2 rounded-full transition-all"
-                        style={{ width: `${(tournament.currentRound / tournament.maxRounds) * 100}%` }}
-                      />
-                    </div>
-                  </div>
-                )}
-
-                {/* View Details Button */}
-                <div className="mt-4">
-                  <button
-                    onClick={() => navigate(`/tournaments/${tournament.id}`)}
-                    className="w-full px-4 py-2 bg-primary hover:bg-blue-700 rounded transition-colors font-semibold min-h-[44px]"
-                  >
-                    View Tournament Details
-                  </button>
-                </div>
+        {overview && (
+          <>
+            <section aria-labelledby="running-heading">
+              <h2 id="running-heading" className="mb-2 text-lg font-bold">Running now</h2>
+              <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
+                {TOURNAMENT_KIND_ORDER.map((kind) => {
+                  const tournament = overview.running.find((t) => t.participantType === kind);
+                  return tournament ? (
+                    <RunningTournamentCard key={kind} tournament={tournament} />
+                  ) : (
+                    <section key={kind} className="rounded-lg border border-dashed border-white/10 px-4 py-3 text-xs text-secondary">
+                      <span className="rounded bg-warning/20 px-1.5 py-0.5 font-semibold text-warning">{TOURNAMENT_TYPE_LABELS[kind]}</span>
+                      <p className="mt-2">None running; the next one is drawn at the next tournament round.</p>
+                    </section>
+                  );
+                })}
               </div>
-            ))}
-          </div>
-        )}
+            </section>
 
+            <section aria-labelledby="champions-heading">
+              <h2 id="champions-heading" className="mb-2 text-lg font-bold">Champions this season</h2>
+              <ChampionsList tournaments={overview.completed} userId={user.id} />
+            </section>
+          </>
+        )}
       </div>
     </div>
   );

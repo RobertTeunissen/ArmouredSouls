@@ -38,3 +38,13 @@ export interface RobotProfile {
   achievements: ProfileAchievement[];
   accolades: ProfileAccolade[];
 }
+
+/**
+ * One owned robot on the dashboard (`GET /api/robots/card-summaries`): its
+ * played tiered standings and its latest battles across every mode.
+ */
+export interface RobotCardSummary {
+  robotId: number;
+  standings: PublicRobotStanding[];
+  form: RecentResult[];
+}

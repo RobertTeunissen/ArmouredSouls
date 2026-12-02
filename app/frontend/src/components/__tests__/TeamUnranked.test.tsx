@@ -109,6 +109,10 @@ describe('teams without a standing are shown as Unranked', () => {
   });
 
   it('team card (Team Battles page): Unranked and — LP for the 2v2 and Tag Team leagues', async () => {
+    // Booked for both leagues but without a standing row yet.
+    const team = makeUnrankedTeam();
+    for (const m of team.members) m.robot.subscriptions = [{ eventType: 'league_2v2', status: 'active' }, { eventType: 'tag_team', status: 'active' }];
+    vi.mocked(getMyTeamBattles).mockResolvedValue([team]);
     render(
       <MemoryRouter>
         <TeamBattleManagementContent teamSize={2} />
@@ -120,7 +124,7 @@ describe('teams without a standing are shown as Unranked', () => {
     });
 
     expect(screen.getAllByText('Unranked')).toHaveLength(2);
-    expect(screen.getAllByText('—').length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText('0–0–0 · — LP')).toHaveLength(2);
     expect(screen.queryByText('Bronze')).not.toBeInTheDocument();
   });
 
