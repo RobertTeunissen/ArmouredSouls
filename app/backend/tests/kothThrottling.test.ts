@@ -259,6 +259,8 @@ function makeMatch(id: number, robotIds: number[]) {
     scoreThreshold: null,
     timeLimit: null,
     zoneRadius: 7 as number | null,
+    leagueType: 'silver',
+    leagueInstanceId: 'silver_2',
     createdAt: new Date(),
     participants: robotIds.map((participantId, i) => ({
       id: id * 100 + i,
@@ -295,6 +297,18 @@ describe('KotH Orchestrator Throttling', () => {
 
   afterEach(() => {
     jest.useRealTimers();
+  });
+
+  it('writes the match tier and league instance on the battle row', async () => {
+    setupMatchQueue([makeMatch(1, [1, 2, 3, 4, 5])]);
+
+    const promise = executeScheduledKothBattles();
+    await jest.runAllTimersAsync();
+    await promise;
+
+    expect(mockPrisma.battle.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ battleType: 'koth', leagueType: 'silver', leagueInstanceId: 'silver_2' }),
+    }));
   });
 
   it('should apply throttle delay between matches', async () => {

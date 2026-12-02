@@ -305,7 +305,9 @@ async function processKothBattle(
     data: {
       winnerId: winnerRobot.id,
       battleType: 'koth',
-      leagueType: 'koth',
+      // The instance the match was scheduled in, like every other league mode.
+      leagueType: match.leagueType ?? 'bronze',
+      leagueInstanceId: match.leagueInstanceId,
       ...(await encodeBattleLog(CombatMessageGenerator.buildKothBattleLog({
         events: simResult.events,
         participantCount: totalParticipants,
@@ -485,6 +487,7 @@ async function processKothBattle(
       await logPlacementBattleAuditEvents({
         battleId: battle.id,
         mode: 'koth',
+        tier: battle.leagueType,
         durationSeconds: simResult.durationSeconds,
         participants: preparedParticipants,
         forfeited,

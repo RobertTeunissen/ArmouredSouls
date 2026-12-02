@@ -29,7 +29,7 @@ describe('adminBattlesFormat', () => {
   it('describes the mode detail per kind of battle', () => {
     expect(modeDetail({ battleType: 'league_2v2', leagueType: 'gold', leagueInstanceId: 'gold_3', tournament: null, participantCount: 4 })).toBe('Gold · gold_3');
     expect(modeDetail({ battleType: 'tournament_1v1', leagueType: 'tournament', leagueInstanceId: null, tournament: { id: 1, name: 'Autumn Cup', round: 3 }, participantCount: 2 })).toBe('Autumn Cup · Round 3');
-    expect(modeDetail({ battleType: 'koth', leagueType: 'koth', leagueInstanceId: null, tournament: null, participantCount: 6 })).toBe('6 robots');
+    expect(modeDetail({ battleType: 'koth', leagueType: 'silver', leagueInstanceId: 'silver_2', tournament: null, participantCount: 6 })).toBe('6 robots · Silver · silver_2');
     expect(modeDetail({ battleType: 'grand_melee', leagueType: 'gold', leagueInstanceId: null, tournament: null, participantCount: 20 })).toBe('20 robots · Gold');
   });
 

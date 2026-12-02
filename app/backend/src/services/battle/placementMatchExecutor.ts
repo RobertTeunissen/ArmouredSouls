@@ -167,7 +167,7 @@ export async function executePlacementMatches<TPlacement>(opts: {
       // point, identity only. It is paid at the match tier: without it the
       // bye writer defaults to bronze and every silver+ bye was underpaid.
       if (match.isByeMatch === true) {
-        await resolvePlacementBye(match.id, mode, participantIds, match.leagueType ?? undefined);
+        await resolvePlacementBye(match.id, mode, participantIds, match.leagueType ?? undefined, match.leagueInstanceId);
         summary.byeMatches++;
         summary.totalRobotsInvolved += participantCount;
         summary.matchResults.push({ matchId, winnerId: null, placements: [] });

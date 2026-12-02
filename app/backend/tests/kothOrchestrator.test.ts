@@ -253,6 +253,6 @@ describe('KotH thin-instance bye tier', () => {
     const summary = await executeScheduledKothBattles();
 
     expect(summary.byeMatches).toBe(1);
-    expect(resolvePlacementBye).toHaveBeenCalledWith(77, 'koth', [501, 502], 'gold');
+    expect(resolvePlacementBye).toHaveBeenCalledWith(77, 'koth', [501, 502], 'gold', 'gold_1');
   });
 });

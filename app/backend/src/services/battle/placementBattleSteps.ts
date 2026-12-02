@@ -279,14 +279,16 @@ export async function loadPreviousBattleLossMap(
 export async function logPlacementBattleAuditEvents<P extends PlacementBattleParticipant>(opts: {
   battleId: number;
   mode: PlacementMode;
+  /** The match's league tier, as on the battle row. */
+  tier: string;
   durationSeconds: number;
   participants: P[];
   forfeited: ForfeitedPlacement[];
   streamingCalcMap: Map<number, StreamingRevenueCalculation | null>;
   extras: (participant: P) => Record<string, unknown>;
 }): Promise<void> {
-  const { battleId, mode, durationSeconds, participants, forfeited, streamingCalcMap, extras } = opts;
-  const battle = { id: battleId, battleType: mode, leagueType: mode, durationSeconds, eloChange: 0 };
+  const { battleId, mode, tier, durationSeconds, participants, forfeited, streamingCalcMap, extras } = opts;
+  const battle = { id: battleId, battleType: mode, leagueType: tier, durationSeconds, eloChange: 0 };
   for (const p of participants) {
     const streamingCalc = streamingCalcMap.get(p.robot.id);
     await logBattleAuditEvent(

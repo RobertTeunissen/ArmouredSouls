@@ -146,7 +146,7 @@ beforeAll(async () => {
   const bye = await makeBattle('bye', { battleType: 'league_1v1', winnerId: robot.G2, durationSeconds: 15, participants: [{ robot: 'G2', team: 1, credits: 2000 }] });
   await prisma.scheduledMatch.create({ data: { matchType: 'league_1v1', status: 'completed', scheduledFor: new Date(), battleId: bye, isByeMatch: true } });
   // KotH won on score by the automaton.
-  const koth = await makeBattle('koth', { battleType: 'koth', winnerId: robot.A1, durationSeconds: 130, leagueType: 'koth',
+  const koth = await makeBattle('koth', { battleType: 'koth', winnerId: robot.A1, durationSeconds: 130,
     participants: [{ robot: 'A1', team: 1, placement: 1 }, { robot: 'P2', team: 1, placement: 2 }, { robot: 'G1', team: 1, placement: 3, destroyed: true }] });
   await prisma.battleSummary.create({ data: {
     battleId: koth, perRobot: [], damageFlows: [], participants: [], battleDuration: 130, totalEvents: 0,
@@ -333,11 +333,11 @@ describe('battle-time details and edge outcomes', () => {
     extra.phaseDraw = await makeBattle('phaseDraw', { battleType: 'tag_team', durationSeconds: 190,
       participants: [{ robot: 'G1', team: 1, destroyed: true }, { robot: 'G2', team: 1 }, { robot: 'G3', team: 2 }, { robot: 'G4', team: 2 }] });
     // KotH scheduled with a 120 s limit that ran to it, below the score threshold.
-    extra.kothShort = await makeBattle('kothShort', { battleType: 'koth', winnerId: robot.P1, durationSeconds: 120, leagueType: 'koth',
+    extra.kothShort = await makeBattle('kothShort', { battleType: 'koth', winnerId: robot.P1, durationSeconds: 120,
       participants: [{ robot: 'P1', team: 1, placement: 1 }, { robot: 'G2', team: 1, placement: 2 }, { robot: 'G3', team: 1, placement: 3 }] });
     await prisma.scheduledMatch.create({ data: { matchType: 'koth', status: 'completed', scheduledFor: new Date(), battleId: extra.kothShort, timeLimit: 120, scoreThreshold: 30 } });
     // KotH whose winner robot is gone (participant row deleted), winner_id survives.
-    extra.kothGone = await makeBattle('kothGone', { battleType: 'koth', winnerId: 2_000_000_001, durationSeconds: 150, leagueType: 'koth',
+    extra.kothGone = await makeBattle('kothGone', { battleType: 'koth', winnerId: 2_000_000_001, durationSeconds: 150,
       participants: [{ robot: 'P2', team: 1, placement: 2 }, { robot: 'G4', team: 1, placement: 3 }] });
     // Battle-time build for P1 in the short KotH: effective hull 100 → max HP 50 + 100 × 5.
     await prisma.battleParticipantBuild.create({ data: {
@@ -417,9 +417,9 @@ describe('combat log storage', () => {
   };
 
   beforeAll(async () => {
-    stored.zst = await makeBattle('logZst', { battleType: 'koth', winnerId: robot.A1, durationSeconds: 90, leagueType: 'koth', battleLog: kothLog,
+    stored.zst = await makeBattle('logZst', { battleType: 'koth', winnerId: robot.A1, durationSeconds: 90, battleLog: kothLog,
       participants: [{ robot: 'A1', team: 1, placement: 1 }, { robot: 'G1', team: 1, placement: 2 }] });
-    stored.legacy = await makeBattle('logLegacy', { battleType: 'koth', winnerId: robot.A1, durationSeconds: 90, leagueType: 'koth', legacyBattleLog: kothLog,
+    stored.legacy = await makeBattle('logLegacy', { battleType: 'koth', winnerId: robot.A1, durationSeconds: 90, legacyBattleLog: kothLog,
       participants: [{ robot: 'A1', team: 1, placement: 1 }, { robot: 'G1', team: 1, placement: 2 }] });
     stored.expired = await makeBattle('logExpired', { battleType: 'league_1v1', winnerId: robot.G1, durationSeconds: 30, battleLog: formulaLog,
       createdAt: new Date(Date.now() - 30 * 86_400_000), participants: [{ robot: 'G1', team: 1 }, { robot: 'G2', team: 2, destroyed: true }] });

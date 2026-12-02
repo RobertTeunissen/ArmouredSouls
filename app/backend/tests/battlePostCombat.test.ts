@@ -267,7 +267,7 @@ describe('logBattleAuditEvent', () => {
 
   it('should merge type-specific extras into the payload', async () => {
     const participant = makeParticipantOutcome();
-    const battle = { id: 100, battleType: 'koth', leagueType: 'koth', durationSeconds: 150, eloChange: 0 };
+    const battle = { id: 100, battleType: 'koth', leagueType: 'gold', durationSeconds: 150, eloChange: 0 };
     const extras = { placement: 1, zoneScore: 30, zoneDominance: true };
 
     await logBattleAuditEvent(participant, battle, null, 0, false, extras);
