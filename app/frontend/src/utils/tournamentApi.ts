@@ -1,6 +1,6 @@
 import { api } from './api';
 import type { TournamentMatchWithRobots } from './bracketUtils';
-import type { ResolvedParticipant, SeedEntry } from '@shared/types';
+import type { PlayerTournamentOverview, ResolvedParticipant, SeedEntry } from '@shared/types';
 
 // Types
 
@@ -37,17 +37,11 @@ export interface TournamentDetails extends Tournament {
 // API Functions
 
 /**
- * List all tournaments (public endpoint for all authenticated users)
- * Supports optional participantType filter.
+ * This season's tournaments from the player's side: running ones with the
+ * player's entries resolved, completed ones with their champion.
  */
-export const listTournaments = async (
-  participantType?: ParticipantType,
-  signal?: AbortSignal,
-): Promise<{ tournaments: Tournament[] }> => {
-  const params = participantType ? `?participantType=${participantType}` : '';
-  const url = `/api/tournaments${params}`;
-  return signal ? api.get<{ tournaments: Tournament[] }>(url, { signal }) : api.get<{ tournaments: Tournament[] }>(url);
-};
+export const getTournamentOverview = (signal?: AbortSignal): Promise<PlayerTournamentOverview> =>
+  api.get<PlayerTournamentOverview>('/api/tournaments/overview', signal ? { signal } : undefined);
 
 /**
  * Get tournament details by ID (public endpoint for all authenticated users)

@@ -471,8 +471,13 @@ export type {
   WhatIfOverrides,
 } from './practice-arena';
 export type {
+  CompletedTournament,
+  PlayerTournamentOverview,
   ResolvedParticipant,
+  RunningTournament,
   SeedEntry,
+  TournamentEntry,
+  TournamentKind,
 } from './tournaments';
 export type {
   RecordOwnerDisplay,

@@ -27,8 +27,9 @@
   - Cross-referenced with PRD_PRESTIGE_AND_FAME.md
 - **v2.2 (Oct 15, 2026): Battle-time readiness alerts (#536)**
   - Robot readiness rung split into forfeit risk, no weapon and incomplete loadout, using the robot page's readiness rule
-- **v2.3 (Dec 2, 2026): Robot cards**
+- **v2.3 (Dec 2, 2026): Robot cards and tournament card**
   - Robot cards show this season's tier per mode and the last five battles instead of the 1v1 League/LP line and the lifetime record; readiness uses the shared loadout rule ("Needs repair" is a separate line, the HP bar is gone); the loadout is listed. Data: `GET /api/robots/card-summaries`
+  - The tournament card and the champion notice read `GET /api/tournaments/overview`
 
 ---
 

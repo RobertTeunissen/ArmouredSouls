@@ -89,8 +89,9 @@ function tournament(overrides: Record<string, unknown> = {}) {
     id: 1,
     name: 'Spring Cup',
     participantType: 'robot',
+    totalParticipants: 16,
     completedAt: hoursAgo(1),
-    winner: { id: 10, name: 'Bot', user: { id: 1, username: 'me', stableName: 'Mine' } },
+    champion: { id: 10, name: 'Bot', stable: { id: 1, name: 'Mine' } },
     ...overrides,
   };
 }
@@ -105,7 +106,7 @@ describe('useDashboardData', () => {
     mockFetchCycleProgressSummary.mockResolvedValue(CYCLE_PROGRESS);
     mockApiGet.mockImplementation((url: string) => {
       if (url === '/api/leagues/tier-changes/unseen') return Promise.resolve({ changes: [] });
-      if (url === '/api/tournaments') return Promise.resolve({ tournaments: [] });
+      if (url === '/api/tournaments/overview') return Promise.resolve({ running: [], completed: [] });
       return Promise.resolve({});
     });
   });
@@ -160,7 +161,7 @@ describe('useDashboardData', () => {
   it('should keep the rest of the data when one request fails', async () => {
     mockApiGet.mockImplementation((url: string) => {
       if (url === '/api/leagues/tier-changes/unseen') return Promise.reject(new Error('boom'));
-      return Promise.resolve({ tournaments: [tournament()] });
+      return Promise.resolve({ running: [], completed: [tournament()] });
     });
 
     const { result } = renderHook(() => useDashboardData(1));
@@ -172,8 +173,8 @@ describe('useDashboardData', () => {
   describe('recent champions', () => {
     it('should include a win from within the last 48 hours', async () => {
       mockApiGet.mockImplementation((url: string) =>
-        url === '/api/tournaments'
-          ? Promise.resolve({ tournaments: [tournament({ completedAt: hoursAgo(47) })] })
+        url === '/api/tournaments/overview'
+          ? Promise.resolve({ running: [], completed: [tournament({ completedAt: hoursAgo(47) })] })
           : Promise.resolve({ changes: [] }),
       );
 
@@ -184,34 +185,34 @@ describe('useDashboardData', () => {
 
     it('should exclude a win older than 48 hours', async () => {
       mockApiGet.mockImplementation((url: string) =>
-        url === '/api/tournaments'
-          ? Promise.resolve({ tournaments: [tournament({ completedAt: hoursAgo(49) })] })
+        url === '/api/tournaments/overview'
+          ? Promise.resolve({ running: [], completed: [tournament({ completedAt: hoursAgo(49) })] })
           : Promise.resolve({ changes: [] }),
       );
 
       const { result } = renderHook(() => useDashboardData(1));
 
-      await waitFor(() => expect(mockApiGet).toHaveBeenCalledWith('/api/tournaments', expect.anything()));
+      await waitFor(() => expect(mockApiGet).toHaveBeenCalledWith('/api/tournaments/overview', undefined));
       expect(result.current.recentChampions).toEqual([]);
     });
 
     it('should exclude a tournament with no winner recorded', async () => {
       mockApiGet.mockImplementation((url: string) =>
-        url === '/api/tournaments'
-          ? Promise.resolve({ tournaments: [tournament({ winner: null })] })
+        url === '/api/tournaments/overview'
+          ? Promise.resolve({ running: [], completed: [tournament({ champion: null })] })
           : Promise.resolve({ changes: [] }),
       );
 
       const { result } = renderHook(() => useDashboardData(1));
 
-      await waitFor(() => expect(mockApiGet).toHaveBeenCalledWith('/api/tournaments', expect.anything()));
+      await waitFor(() => expect(mockApiGet).toHaveBeenCalledWith('/api/tournaments/overview', undefined));
       expect(result.current.recentChampions).toEqual([]);
     });
 
     it('should mark a win as mine when the winning stable is the current user', async () => {
       mockApiGet.mockImplementation((url: string) =>
-        url === '/api/tournaments'
-          ? Promise.resolve({ tournaments: [tournament()] })
+        url === '/api/tournaments/overview'
+          ? Promise.resolve({ running: [], completed: [tournament()] })
           : Promise.resolve({ changes: [] }),
       );
 
@@ -222,11 +223,12 @@ describe('useDashboardData', () => {
 
     it('should not mark another stable\'s win as mine', async () => {
       mockApiGet.mockImplementation((url: string) =>
-        url === '/api/tournaments'
+        url === '/api/tournaments/overview'
           ? Promise.resolve({
-              tournaments: [
+              running: [],
+              completed: [
                 tournament({
-                  winner: { id: 20, name: 'Rival', user: { id: 99, username: 'them', stableName: 'Theirs' } },
+                  champion: { id: 20, name: 'Rival', stable: { id: 99, name: 'Theirs' } },
                 }),
               ],
             })
@@ -239,14 +241,6 @@ describe('useDashboardData', () => {
       expect(result.current.recentChampions[0].isMyWin).toBe(false);
     });
 
-    it('should tolerate a response with no tournaments field', async () => {
-      mockApiGet.mockImplementation(() => Promise.resolve({}));
-
-      const { result } = renderHook(() => useDashboardData(1));
-
-      await waitFor(() => expect(mockApiGet).toHaveBeenCalled());
-      expect(result.current.recentChampions).toEqual([]);
-    });
   });
 
   describe('tuning summaries', () => {
@@ -335,7 +329,7 @@ describe('useDashboardData', () => {
     mockApiGet.mockImplementation((url: string) =>
       url === '/api/leagues/tier-changes/unseen'
         ? Promise.resolve({ changes: [change] })
-        : Promise.resolve({ tournaments: [] }),
+        : Promise.resolve({ running: [], completed: [] }),
     );
 
     const { result } = renderHook(() => useDashboardData(1));
@@ -356,7 +350,7 @@ describe('useDashboardData — Cycle_Progress_Summary (Spec #48)', () => {
     mockFetchCycleProgressSummary.mockResolvedValue(CYCLE_PROGRESS);
     mockApiGet.mockImplementation((url: string) => {
       if (url === '/api/leagues/tier-changes/unseen') return Promise.resolve({ changes: [] });
-      if (url === '/api/tournaments') return Promise.resolve({ tournaments: [] });
+      if (url === '/api/tournaments/overview') return Promise.resolve({ running: [], completed: [] });
       return Promise.resolve({});
     });
   });

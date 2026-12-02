@@ -1,9 +1,10 @@
 import express, { Response } from 'express';
 import { z } from 'zod';
 import { authenticateToken, AuthRequest } from '../middleware/auth';
-import { validated } from '../middleware/schemaValidator';
+import { validateRequest, validated } from '../middleware/schemaValidator';
 import { positiveIntParam } from '../utils/securityValidation';
-import { getTournamentDetailView, listTournamentsForPlayers } from '../services/tournament/tournamentQueryService';
+import { getTournamentDetailView } from '../services/tournament/tournamentQueryService';
+import { getTournamentOverview } from '../services/tournament/tournamentOverviewService';
 
 const router = express.Router();
 
@@ -13,27 +14,15 @@ const tournamentIdParamsSchema = z.object({
   id: positiveIntParam,
 });
 
-const tournamentListQuerySchema = z.object({
-  status: z.string().max(30).optional(),
-  participantType: z.enum(['robot', 'team_2v2', 'team_3v3']).optional(),
-});
-
 /**
- * GET /api/tournaments
- * Get all tournaments (public access for all authenticated users)
- * Supports optional participantType filter.
+ * GET /api/tournaments/overview
+ * This season's tournaments from the caller's side: running ones with the
+ * caller's entries resolved, completed ones with their champion.
+ * Registered before '/:id' so the path is not read as a tournament id.
  */
-router.get('/', authenticateToken, ...validated({ query: tournamentListQuerySchema }, async (_req: AuthRequest, res: Response, { query }) => {
-  const { tournaments, participantNames } = await listTournamentsForPlayers(query);
-
-  res.json({
-    success: true,
-    tournaments,
-    participantNames,
-    count: tournaments.length,
-    timestamp: new Date().toISOString(),
-  });
-}));
+router.get('/overview', authenticateToken, validateRequest({}), async (req: AuthRequest, res: Response) => {
+  res.json(await getTournamentOverview(req.user!.userId));
+});
 
 /**
  * GET /api/tournaments/:id

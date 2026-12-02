@@ -2,8 +2,8 @@
 
 **Project**: Armoured Souls  
 **Document Type**: Product Requirements Document (PRD)  
-**Version**: v1.15
-**Date**: November 6, 2026
+**Version**: v1.16
+**Date**: December 2, 2026
 **Status**: ✅ Implemented & Verified 
 
 **Revision History**:
@@ -24,6 +24,7 @@ v1.12 (Sep 1, 2026): Spec #50 — generated tournament byes remain expected Upco
 v1.13 (Oct 15, 2026): #536 — battle-time forfeits (solo and team), double forfeit advances the higher seed, and the match failure policy including product decision R1 (an errored unfought match is cancelled and the higher seed advances with no rewards). See User Story 2.6.
 v1.14 (Oct 29, 2026): Admin Tournaments page redesigned; admin management endpoints removed (create, execute-round, list, detail, history, eligible-robots) in favour of the scheduler and a read-only `GET /api/admin/tournaments/overview`. See `docs/guides/ADMIN_PANEL_GUIDE.md` §Tournaments.
 v1.15 (Nov 6, 2026): #576 — one prestige table for 1v1, 2v2 and 3v3 tournaments, by rounds remaining (final 250, semi 150, quarter 90, R16 55, R32 35, R64 20, R128 10, earlier 5), once per winning stable; the +500 championship bonus, the bracket-size factor on prestige, the team stepped curve and its × team size are removed.
+v1.16 (Dec 2, 2026): Player Tournaments page (`/tournaments`) redesigned to fit one desktop screen: one compact card per running tournament (1v1, 2v2, 3v3) with the round, days to the final and the player's entries (in with the next opponent, bye, out in round N), then this season's champions one line each. Fed by `GET /api/tournaments/overview`, which resolves the entries on the server; the dashboard tournament card and champion notice read it too. `GET /api/tournaments` (the full list with every bracket row) is removed. Entry requires a tournament booking in the Booking Office and an armed robot/team at the draw.
 
 ---
 
@@ -2183,14 +2184,13 @@ Auto-creation is suppressed while the season is in its Preparation_Phase (Spec #
 
 #### Viewing All Tournaments
 
-1. Navigate to Tournaments page (from main menu)
-2. View all tournaments:
-   - Filter tabs: All / Active / Completed
-   - Status badges: 🔴 Live, ✓ Completed
-   - Tournament stats: participants, rounds, dates
-   - Progress bars for active tournaments
-   - Champion names for completed tournaments
-3. Click tournament for details:
+1. Navigate to Tournaments page (Battle menu)
+2. **Running now**: one card per type, always 1v1, 2v2, 3v3 (a dashed placeholder when none of that type runs):
+   - Event name, number and entrant count, with a "Bracket →" link
+   - "Round 2 of 9 · final in 7 days" (named rounds: Quarter-finals, Semi-finals, Finals) and a progress bar
+   - Your entries: one line per entry still in (with the next opponent, or "bye this round"), all knocked-out entries on one "Out" line with the round they lost in; with no entries, a link to the Booking Office
+3. **Champions this season**: one line per completed tournament, newest first, with the champion (robot profile, or the stable for teams), its stable, and "Yours" on the player's own titles
+4. Click a bracket link for details:
    - Full participant list
    - Current round matches
    - Your robots' participation
