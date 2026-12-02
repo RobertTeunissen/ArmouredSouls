@@ -9,6 +9,9 @@ import { useSeasonStore, selectSeason } from '../stores/seasonStore';
 import RecentBattles from '../components/RecentBattles';
 import { OverviewRow, StableNoteCard, type OverviewRowData } from '../components/dashboard';
 import RobotDashboardCard from '../components/RobotDashboardCard';
+import { useApiQuery } from '../hooks/useApiQuery';
+import { api } from '../utils/api';
+import type { RobotCardSummary } from '@shared/types';
 
 import LeagueStandingsSummary from '../components/LeagueStandingsSummary';
 import ActiveTournamentCard from '../components/ActiveTournamentCard';
@@ -33,6 +36,15 @@ function DashboardPage() {
   const navigate = useNavigate();
 
   const robots = useRobotStore(state => state.robots);
+  // Refetched whenever the robot store reloads (a robot built, sold or changed).
+  const cardSummaries = useApiQuery(
+    (signal) => (robots.length > 0
+      ? api.get<{ robots: RobotCardSummary[] }>('/api/robots/card-summaries', { signal })
+      : Promise.resolve({ robots: [] })),
+    [robots],
+  );
+  const summaryFor = (robotId: number): RobotCardSummary | undefined =>
+    cardSummaries.data?.robots.find((s) => s.robotId === robotId);
   const subscriptionOverview = useSubscriptionStore(state => state.overview);
   const season = useSeasonStore(selectSeason);
   const isPreparing = season?.phase === 'preparation';
@@ -213,7 +225,12 @@ function DashboardPage() {
             <h2 className="text-2xl font-bold mb-4">My Robots</h2>
             <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4">
               {robots.map((robot) => (
-                <RobotDashboardCard key={robot.id} robot={{ ...robot, imageUrl: robot.imageUrl ?? null }} />
+                <RobotDashboardCard
+                  key={robot.id}
+                  robot={robot}
+                  standings={summaryFor(robot.id)?.standings}
+                  form={summaryFor(robot.id)?.form}
+                />
               ))}
             </div>
           </div>

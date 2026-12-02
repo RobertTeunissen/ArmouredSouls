@@ -104,7 +104,7 @@ export function RosterSection({ entries }: RosterSectionProps) {
       ) : view === 'cards' ? (
         <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
           {rows.map(({ robot }) => (
-            <RobotDashboardCard key={robot.id} robot={{ ...robot, currentHP: 0, maxHP: 1 }} variant="public" />
+            <RobotDashboardCard key={robot.id} robot={robot} standings={robot.standings ?? []} form={robot.form ?? []} variant="public" />
           ))}
         </div>
       ) : (

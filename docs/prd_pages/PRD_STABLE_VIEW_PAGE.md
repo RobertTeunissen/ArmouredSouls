@@ -57,6 +57,7 @@ v2.0 (stable page revamp) replaced the v1 layout, a wall of ten equal stat tiles
 │   │   6-mode tier strip ·         └── Recent results
 │   │   fame · kills                    ├── Last 5 battles, each a link to /battle/:id
 │   └── Cards view: RobotDashboardCard      └── Owner: Battle history →
+│       (public variant: ELO, fame, tier per mode, the robot's own last 5 battles)
 ├── Facilities: built facilities as chips, highest level first ("13 of 14 built · 1 maxed")
 └── Season history (SeasonHistoryBlock)
 ```
@@ -153,6 +154,7 @@ An Automaton_Stable's profile is the same page. The only addition is the Automat
       totalMatches: number | null;   // placement modes only; wins = first places
       teamName: string | null;       // team modes
     }>;
+    form: RecentResult[];            // Dec 2026: the robot's own last 5 battles (roster cards), same shape as recentResults
   }>;
   facilities: Array<{ type; name; level; maxLevel }>;
   stats: { totalBattles; totalWins; totalLosses; totalDraws; winRate; highestElo; activeRobots;
@@ -172,7 +174,7 @@ An Automaton_Stable's profile is the same page. The only addition is the Automat
 }
 ```
 
-All v2.0 fields are additions; no field was removed or changed.
+All v2.0 fields (and the later `robots[].form`) are additions; no field was removed or changed.
 
 **Errors**: `400` invalid userId, `401` unauthenticated, `404` user not found.
 

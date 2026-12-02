@@ -441,6 +441,7 @@ export type {
   ProfileAccolade,
   ProfileAchievement,
   ProfileStanding,
+  RobotCardSummary,
   RobotProfile,
 } from './robot-profile';
 export type {

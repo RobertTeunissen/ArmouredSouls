@@ -23,7 +23,7 @@ import {
   getPerformanceContext,
   invalidateUserRobotsCache,
 } from '../services/robot/robotQueryService';
-import { getRobotProfile } from '../services/robot/robot-profile-service';
+import { getRobotCardSummaries, getRobotProfile } from '../services/robot/robot-profile-service';
 import {
   requireRobotRef,
   updateRobotAppearance,
@@ -220,6 +220,12 @@ router.post('/', authenticateToken, ...validated({ body: createRobotBodySchema, 
   // Invalidate robot list cache after creation
   invalidateUserRobotsCache(userId);
 }));
+
+// Dashboard robot cards: per-mode standings and last battles of every owned robot.
+// Registered before '/:id' so the path is not read as a robot id.
+router.get('/card-summaries', authenticateToken, validateRequest({}), async (req: AuthRequest, res: Response) => {
+  res.json({ robots: await getRobotCardSummaries(req.user!.userId) });
+});
 
 // Get a specific robot by ID
 router.get('/:id', authenticateToken, ...validated({ params: robotIdParamsSchema }, async (req: AuthRequest, res: Response, { params }) => {

@@ -3,6 +3,8 @@
  * form, robot achievements (rarest first, hidden left out) and accolades.
  */
 const mockRobotFindUnique = jest.fn();
+const mockRobotFindMany = jest.fn();
+const mockGetRobotForms = jest.fn();
 const mockStandingCount = jest.fn();
 const mockAchievementFindMany = jest.fn();
 const mockAccoladeFindMany = jest.fn();
@@ -13,7 +15,10 @@ const mockRarity = { counts: new Map<string, number>(), totalActivePlayers: 80, 
 jest.mock('../../../lib/prisma', () => ({
   __esModule: true,
   default: {
-    robot: { findUnique: (...a: unknown[]) => mockRobotFindUnique(...a) },
+    robot: {
+      findUnique: (...a: unknown[]) => mockRobotFindUnique(...a),
+      findMany: (...a: unknown[]) => mockRobotFindMany(...a),
+    },
     standing: { count: (...a: unknown[]) => mockStandingCount(...a) },
     userAchievement: { findMany: (...a: unknown[]) => mockAchievementFindMany(...a) },
     seasonAccolade: { findMany: (...a: unknown[]) => mockAccoladeFindMany(...a) },
@@ -25,9 +30,10 @@ jest.mock('../../achievement', () => ({
 jest.mock('../../common/stable-view-sections', () => ({
   getRobotStandings: (...a: unknown[]) => mockGetRobotStandings(...a),
   getRecentResults: (...a: unknown[]) => mockGetRecentResults(...a),
+  getRobotForms: (...a: unknown[]) => mockGetRobotForms(...a),
 }));
 
-import { getRobotProfile, PROFILE_FORM_LIMIT } from '../robot-profile-service';
+import { getRobotCardSummaries, getRobotProfile, PROFILE_FORM_LIMIT } from '../robot-profile-service';
 import { ACHIEVEMENTS } from '../../../config/achievements';
 
 const visible = ACHIEVEMENTS.filter((a) => !a.hidden);
@@ -101,5 +107,24 @@ describe('getRobotProfile', () => {
     expect(mockAccoladeFindMany).toHaveBeenCalledWith(expect.objectContaining({
       where: { userId: 203, subjectType: 'robot', subjectName: 'Gobbelientje', category: { not: 'tournamentChampion' } },
     }));
+  });
+});
+
+describe('getRobotCardSummaries', () => {
+  it("returns every owned robot's standings and own form, in id order", async () => {
+    const standing = { mode: 'league_1v1', tier: 'gold' };
+    const form = [{ battleId: 7 }];
+    mockRobotFindMany.mockResolvedValue([{ id: 1, name: 'A' }, { id: 2, name: 'B' }]);
+    mockGetRobotStandings.mockResolvedValue(new Map([[1, [standing]]]));
+    mockGetRobotForms.mockResolvedValue(new Map([[2, form]]));
+
+    const summaries = await getRobotCardSummaries(203);
+
+    expect(mockRobotFindMany).toHaveBeenCalledWith(expect.objectContaining({ where: { userId: 203 }, orderBy: { id: 'asc' } }));
+    expect(mockGetRobotStandings).toHaveBeenCalledWith([1, 2]);
+    expect(summaries).toEqual([
+      { robotId: 1, standings: [standing], form: [] },
+      { robotId: 2, standings: [], form },
+    ]);
   });
 });

@@ -240,7 +240,7 @@ describe('StableViewPage', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'cards' }));
     const roster = screen.getByRole('heading', { name: /Roster/ }).closest('section') as HTMLElement;
-    const card = within(roster).getByText('Titan').closest('[role="button"]');
+    const card = within(roster).getByText('Titan').closest('[role="link"]');
     expect(card).toBeTruthy();
     fireEvent.click(card!);
     expect(mockNavigate).toHaveBeenCalledWith('/robots/10');

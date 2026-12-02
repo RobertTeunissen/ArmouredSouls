@@ -24,7 +24,6 @@ import {
   type TournamentChampionRecord,
   type DamageRecordMode,
 } from '../components/hall-of-records/types';
-import { PLACEMENT_MODES_RECORD_NOTE } from '../components/PlacementModesRecordNote';
 import { formatCurrency } from './formatters';
 import type { WinStreakMode } from '@shared/types';
 import { KOTH_AVG_ZONE_SCORE_MIN_MATCHES, WIN_RATE_MIN_BATTLES } from '@shared/utils/recordThresholds';
@@ -205,7 +204,7 @@ export function buildRecordCatalogue(data: RecordsData): RecordDefinition[] {
     // ── Robots ──
     definition({
       key: 'mostBattles', group: 'robots', title: 'Most battles', valueLabel: 'Battles',
-      scope: `Battles in every mode, KotH and Grand Melee included. ${PLACEMENT_MODES_RECORD_NOTE}`,
+      scope: 'Battles in every mode, KotH and Grand Melee included. Record and win rate exclude KotH and Grand Melee, which are placement events.',
       variants: single(rankRows(career.mostBattles.map((e) => ({
         place: e.place, sortValue: e.allModesBattleCount, value: formatCount(e.allModesBattleCount), holder: robotEntryHolder(e),
         detail: `${e.wins}-${e.losses}-${e.draws} in win/loss modes`,

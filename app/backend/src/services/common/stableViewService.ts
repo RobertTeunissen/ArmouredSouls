@@ -9,7 +9,7 @@ import prisma from '../../lib/prisma';
 import { getPrestigeRank } from '../../shared/utils/prestigeTiers';
 import { achievementService } from '../achievement';
 import { getAllModesBattleCounts } from '../robot/all-modes-battle-count';
-import { getRecentResults, getRobotStandings, getTopAccolades } from './stable-view-sections';
+import { getRecentResults, getRobotForms, getRobotStandings, getTopAccolades } from './stable-view-sections';
 
 /** Map facility type slug to a human-readable display name. */
 const FACILITY_DISPLAY_NAMES: Record<string, string> = {
@@ -133,7 +133,7 @@ export async function getStableProfile(userId: number) {
     maxLevel: f.maxLevel,
   }));
 
-  const [achievements, battleCounts, standingsByRobot, recentResults, accolades] = await Promise.all([
+  const [achievements, battleCounts, standingsByRobot, recentResults, accolades, forms] = await Promise.all([
     achievementService.getStableAchievements(userId),
     // #532: per-robot "Battles" is the all-modes count (totalBattles + KotH + Grand
     // Melee). Stable-level stats.totalBattles above stays the distinct W/L/D count.
@@ -141,12 +141,15 @@ export async function getStableProfile(userId: number) {
     getRobotStandings(robotIds),
     getRecentResults(user.robots),
     getTopAccolades(userId),
+    // Each robot's own last battles, for the roster cards.
+    getRobotForms(user.robots),
   ]);
   const robots = user.robots.map((robot) => ({
     ...robot,
     allModesBattleCount: battleCounts.get(robot.id) ?? robot.totalBattles,
     // Played tiered modes this season; team modes via the robot's teams.
     standings: standingsByRobot.get(robot.id) ?? [],
+    form: forms.get(robot.id) ?? [],
   }));
 
   return {

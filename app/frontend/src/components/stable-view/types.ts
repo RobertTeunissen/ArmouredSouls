@@ -42,6 +42,8 @@ export interface PublicRobot {
   damageDealtLifetime: number;
   damageTakenLifetime: number;
   standings?: PublicRobotStanding[];
+  /** The robot's own last battles, newest first (roster cards). */
+  form?: RecentResult[];
 }
 
 export interface FacilitySummary {
