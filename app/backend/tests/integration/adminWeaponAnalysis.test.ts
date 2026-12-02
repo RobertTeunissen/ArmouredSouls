@@ -1,7 +1,7 @@
 /**
  * Admin Weapons analysis against the real database: weapon ids, refinement
- * tiers and league tiers read with the battle-time builds (KotH tiers come from
- * the scheduled match), the catalogue and player ownership queries, and the
+ * tiers and league tiers read with the battle-time builds (KotH included: its
+ * battle rows carry the match tier), the catalogue and player ownership queries, and the
  * route's validation and admin-only access.
  *
  * Build records are dated in 2099 and read with `from` = 2099, so records
@@ -93,7 +93,6 @@ async function makeBattle(battleType: string, leagueType: string, p: P[], winner
 let mace: number;
 let buckler: number;
 let rifle: number;
-let kothBattle: number;
 
 beforeAll(async () => {
   const human = await makeUser('Human', 'human');
@@ -113,12 +112,11 @@ beforeAll(async () => {
     { robot: 'H1', team: 1, main: mace, offhand: buckler, loadout: 'weapon_shield', refinements: ['hone', 'sharpen'] },
     { robot: 'G1', team: 2, main: rifle, loadout: 'two_handed' },
   ], robot.H1);
-  kothBattle = await makeBattle('koth', 'koth', [
+  await makeBattle('koth', 'platinum', [
     { robot: 'G1', team: 1, placement: 1, main: rifle, loadout: 'two_handed' },
     { robot: 'G2', team: 1, placement: 2, main: mace, loadout: 'single' },
   ], robot.G1);
-  // KotH battle rows say 'koth'; the tier is on the scheduled match.
-  await prisma.scheduledMatch.create({ data: { matchType: 'koth', scheduledFor: AT, status: 'completed', battleId: kothBattle, leagueType: 'platinum' } });
+  // KotH battle rows carry the match tier like every league mode (Dec 2026).
 
   const app = express();
   app.use(express.json());
@@ -128,7 +126,6 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  await prisma.scheduledMatch.deleteMany({ where: { battleId: kothBattle } });
   await prisma.battle.deleteMany({ where: { id: { in: battleIds } } });
   await prisma.robot.deleteMany({ where: { id: { in: Object.values(robot) } } });
   await prisma.user.deleteMany({ where: { id: { in: userIds } } });
