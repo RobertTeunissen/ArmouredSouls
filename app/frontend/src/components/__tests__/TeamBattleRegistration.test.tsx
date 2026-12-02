@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 
 /**
@@ -91,7 +91,7 @@ describe('TeamBattleRegistration', () => {
     renderWithRouter(2);
 
     await waitFor(() => {
-      expect(screen.getByText('Register Your First Team')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /\+ New \dv\d team/ })).toBeInTheDocument();
     });
   });
 
@@ -99,7 +99,7 @@ describe('TeamBattleRegistration', () => {
     renderWithRouter(3);
 
     await waitFor(() => {
-      expect(screen.getByText('Register Your First Team')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /\+ New \dv\d team/ })).toBeInTheDocument();
     });
   });
 
@@ -107,10 +107,10 @@ describe('TeamBattleRegistration', () => {
     renderWithRouter(2);
 
     await waitFor(() => {
-      expect(screen.getByText('Register Your First Team')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /\+ New \dv\d team/ })).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByText('Register Your First Team'));
+    fireEvent.click(screen.getByRole('button', { name: /\+ New \dv\d team/ }));
 
     await waitFor(() => {
       expect(screen.getByText('Register 2v2 Team')).toBeInTheDocument();
@@ -121,10 +121,10 @@ describe('TeamBattleRegistration', () => {
     renderWithRouter(2);
 
     await waitFor(() => {
-      expect(screen.getByText('Register Your First Team')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /\+ New \dv\d team/ })).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByText('Register Your First Team'));
+    fireEvent.click(screen.getByRole('button', { name: /\+ New \dv\d team/ }));
 
     await waitFor(() => {
       expect(screen.getByPlaceholderText('Enter team name...')).toBeInTheDocument();
@@ -140,10 +140,10 @@ describe('TeamBattleRegistration', () => {
     renderWithRouter(2);
 
     await waitFor(() => {
-      expect(screen.getByText('Register Your First Team')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /\+ New \dv\d team/ })).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByText('Register Your First Team'));
+    fireEvent.click(screen.getByRole('button', { name: /\+ New \dv\d team/ }));
 
     await waitFor(() => {
       expect(screen.getByText(/Select 2 Robots/)).toBeInTheDocument();
@@ -158,10 +158,10 @@ describe('TeamBattleRegistration', () => {
     renderWithRouter(2);
 
     await waitFor(() => {
-      expect(screen.getByText('Register Your First Team')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /\+ New \dv\d team/ })).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByText('Register Your First Team'));
+    fireEvent.click(screen.getByRole('button', { name: /\+ New \dv\d team/ }));
 
     await waitFor(() => {
       const submitButton = screen.getByText('Register Team');
@@ -173,10 +173,10 @@ describe('TeamBattleRegistration', () => {
     renderWithRouter(2);
 
     await waitFor(() => {
-      expect(screen.getByText('Register Your First Team')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /\+ New \dv\d team/ })).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByText('Register Your First Team'));
+    fireEvent.click(screen.getByRole('button', { name: /\+ New \dv\d team/ }));
 
     await waitFor(() => {
       expect(screen.getByPlaceholderText('Enter team name...')).toBeInTheDocument();
@@ -222,10 +222,10 @@ describe('TeamBattleRegistration', () => {
     renderWithRouter(2);
 
     await waitFor(() => {
-      expect(screen.getByText('Register Your First Team')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /\+ New \dv\d team/ })).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByText('Register Your First Team'));
+    fireEvent.click(screen.getByRole('button', { name: /\+ New \dv\d team/ }));
 
     await waitFor(() => {
       expect(screen.getByPlaceholderText('Enter team name...')).toBeInTheDocument();
@@ -252,10 +252,10 @@ describe('TeamBattleRegistration', () => {
     renderWithRouter(2);
 
     await waitFor(() => {
-      expect(screen.getByText('Register Your First Team')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /\+ New \dv\d team/ })).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByText('Register Your First Team'));
+    fireEvent.click(screen.getByRole('button', { name: /\+ New \dv\d team/ }));
 
     await waitFor(() => {
       // Check that the input has min-h-[44px]
@@ -275,10 +275,10 @@ describe('TeamBattleRegistration', () => {
     renderWithRouter(2);
 
     await waitFor(() => {
-      expect(screen.getByText('Register Your First Team')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /\+ New \dv\d team/ })).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByText('Register Your First Team'));
+    fireEvent.click(screen.getByRole('button', { name: /\+ New \dv\d team/ }));
 
     await waitFor(() => {
       expect(screen.getByText('Register 2v2 Team')).toBeInTheDocument();
@@ -295,10 +295,10 @@ describe('TeamBattleRegistration', () => {
     renderWithRouter(3);
 
     await waitFor(() => {
-      expect(screen.getByText('Register Your First Team')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /\+ New \dv\d team/ })).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByText('Register Your First Team'));
+    fireEvent.click(screen.getByRole('button', { name: /\+ New \dv\d team/ }));
 
     await waitFor(() => {
       expect(screen.getByText('Register 3v3 Team')).toBeInTheDocument();
@@ -310,10 +310,10 @@ describe('TeamBattleRegistration', () => {
     renderWithRouter(2);
 
     await waitFor(() => {
-      expect(screen.getByText('Register Your First Team')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /\+ New \dv\d team/ })).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByText('Register Your First Team'));
+    fireEvent.click(screen.getByRole('button', { name: /\+ New \dv\d team/ }));
 
     await waitFor(() => {
       expect(screen.getByText('Alpha')).toBeInTheDocument();
@@ -405,7 +405,9 @@ describe('TeamBattleRegistration', () => {
 
       expect(screen.getByRole('button', { name: 'Gamma' })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Delta' })).toBeInTheDocument();
-      expect(screen.queryByText(/Booking Office/)).not.toBeInTheDocument();
+      // The swap dialog itself asks for no booking (the team card behind it may).
+      const dialog = screen.getByRole('heading', { name: 'Swap Team Member' }).closest('[role="dialog"]') as HTMLElement;
+      expect(within(dialog).queryByText(/Booking Office/)).not.toBeInTheDocument();
     });
 
     it('explains the empty state without requiring a subscription', async () => {

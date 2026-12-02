@@ -20,8 +20,8 @@ interface TeamBattleManagementContentProps {
 }
 
 /**
- * Team Battle management content for 2v2 or 3v3 League tab.
- * Shows current teams with members, stats, and CRUD actions.
+ * One team size's section on /team-battles: its teams with members, events
+ * and CRUD actions.
  * Requirements: R9.8, R9.10, R9.18
  */
 function TeamBattleManagementContent({ teamSize }: TeamBattleManagementContentProps) {
@@ -84,66 +84,40 @@ function TeamBattleManagementContent({ teamSize }: TeamBattleManagementContentPr
 
   if (!user) return null;
 
+  const canRegister = allRobots.length >= teamSize;
+
   return (
-    <>
-      {/* Section Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
-        <div>
-          <h2 className="text-2xl font-bold text-white">{modeLabel} Teams</h2>
-          <p className="text-secondary mt-1">
-            Manage your {modeLabel} teams
-          </p>
-        </div>
+    <section aria-labelledby={`teams-${modeLabel}-heading`}>
+      <div className="mb-2 flex items-center justify-between gap-3">
+        <h2 id={`teams-${modeLabel}-heading`} className="text-lg font-bold">
+          {modeLabel} teams{teams.length > 0 && <span className="ml-1.5 text-sm font-normal text-secondary">{teams.length}</span>}
+        </h2>
         <button
+          type="button"
           onClick={() => setShowRegisterModal(true)}
-          className="bg-primary hover:bg-primary-dark text-white font-semibold py-2 px-6 rounded-lg transition-colors min-h-[44px]"
+          disabled={!canRegister}
+          title={canRegister ? undefined : `You need at least ${teamSize} robots to form a ${modeLabel} team`}
+          className="min-h-[44px] rounded-md bg-surface-elevated px-3 text-sm font-semibold text-primary hover:bg-primary/20 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          + Register a Team
+          + New {modeLabel} team
         </button>
       </div>
 
-      {/* Loading State */}
-      {loading && (
-        <div className="text-center py-12">
-          <p className="text-secondary">Loading teams...</p>
-        </div>
-      )}
+      {loading && <p className="rounded-lg bg-surface px-4 py-3 text-sm text-secondary">Loading teams…</p>}
 
-      {/* Error State */}
-      {error && (
-        <div className="bg-error/10 border border-error rounded-lg p-4 mb-6">
-          <p className="text-error">{error}</p>
-        </div>
-      )}
+      {error && <p className="rounded-lg border border-error/50 bg-error/10 px-4 py-3 text-sm text-error">{error}</p>}
 
-      {/* Empty State */}
       {!loading && !error && teams.length === 0 && (
-        <div className="bg-surface-elevated p-8 rounded-lg border border-white/10 text-center">
-          <div className="max-w-2xl mx-auto">
-            <h3 className="text-xl font-bold mb-4">No {modeLabel} Teams Yet</h3>
-            <p className="text-secondary mb-6">
-              Register your first {modeLabel} team to compete in {teamSize}-robot battles!
-              {allRobots.length < teamSize && (
-                <span className="block mt-2 text-warning">
-                  You need at least {teamSize} robots in your stable to form a team.
-                  Currently available: {allRobots.length}.
-                </span>
-              )}
-            </p>
-            <button
-              onClick={() => setShowRegisterModal(true)}
-              disabled={allRobots.length < teamSize}
-              className="bg-primary hover:bg-primary-dark text-white font-bold py-3 px-8 rounded-lg text-lg transition-colors min-h-[44px] disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              Register Your First Team
-            </button>
-          </div>
-        </div>
+        <p className="rounded-lg border border-dashed border-white/10 px-4 py-3 text-sm text-secondary">
+          No {modeLabel} team yet.{' '}
+          {canRegister
+            ? `Pick ${teamSize} of your robots to form one.`
+            : `A team needs ${teamSize} robots; you have ${allRobots.length}.`}
+        </p>
       )}
 
-      {/* Teams Grid */}
       {!loading && !error && teams.length > 0 && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="space-y-3">
           {teams.map((team) => (
             <TeamBattleCard
               key={team.id}
@@ -211,7 +185,7 @@ function TeamBattleManagementContent({ teamSize }: TeamBattleManagementContentPr
           isLoading={disbanding}
         />
       )}
-    </>
+    </section>
   );
 }
 
