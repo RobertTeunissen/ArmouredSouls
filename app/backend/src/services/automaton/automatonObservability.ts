@@ -7,8 +7,8 @@
  *   a Turn_Step that reached its deadline (kind
  *   `automaton_step_budget_exhausted`), the same Goal Saving for more than 14
  *   consecutive turns (informational), a balance that turned negative at
- *   turn start or recovered from one (a stable that stays negative is only
- *   counted, in the same messages and the step log), `invalid_parameters`, Free_Upkeep issues (the product owner asked to be
+ *   turn start or recovered from one (these three economy kinds are
+ *   log-only, never sent to Discord; see LOG_ONLY_KINDS), `invalid_parameters`, Free_Upkeep issues (the product owner asked to be
  *   told whenever something fails), a failed Turn_Step call (also a cutover
  *   or a lost lease that stopped a running step), a rejected
  *   Strategy_Version upgrade (one alert per profile, task 9.9) and
@@ -19,7 +19,7 @@
  * player-facing messages, truncated.
  *
  * Inside a Turn_Step the per-stable alerts (failed turn, invalid parameters,
- * negative balance, saving streak, upkeep issues) go through an
+ * upkeep issues) go through an
  * `AutomatonAlertDigest`: logged at once, sent as one webhook message per
  * kind when the step ends. Step-level alerts are sent at once.
  */
@@ -100,10 +100,8 @@ export interface AutomatonAlertDigest {
   readonly entries: Map<AutomatonAlertKind, Array<{ subject: string; detail: string }>>;
   /**
    * Stables of the step that started their turn with a negative balance,
-   * whether they just turned negative or already were. Only the transitions
-   * are listed (`automaton_negative_balance`, `automaton_balance_recovered`);
-   * this total is added to their messages. Nothing is sent when no stable
-   * changed state.
+   * whether they just turned negative or already were. Logged once in the
+   * `[automaton-turns]` step line when the digest is flushed; never sent.
    */
   negativeBalanceTotal: number;
 }
@@ -112,12 +110,17 @@ export function createAlertDigest(): AutomatonAlertDigest {
   return { entries: new Map(), negativeBalanceTotal: 0 };
 }
 
-/** Kinds whose digest message also states the step's negative-balance total. */
-const BALANCE_KINDS: ReadonlySet<AutomatonAlertKind> = new Set(['automaton_negative_balance', 'automaton_balance_recovered']);
-
-function negativeTotalNote(total: number): string {
-  return ` (${total} stable(s) negative in total)`;
-}
+/**
+ * Economy state changes, not incidents: logged (`logger.info`, same
+ * `[automaton-alert]` prefix) but never sent to Discord. With 100+ stables
+ * they produced long messages every cycle that nobody acted on; the
+ * negative-balance count stays in the step log line.
+ */
+const LOG_ONLY_KINDS: ReadonlySet<AutomatonAlertKind> = new Set([
+  'automaton_negative_balance',
+  'automaton_balance_recovered',
+  'automaton_saving_streak',
+]);
 
 /** Discord rejects messages over 2000 characters; stay below with margin. */
 export const DIGEST_MESSAGE_LIMIT = 1900;
@@ -133,7 +136,8 @@ async function dispatch(message: string): Promise<void> {
 /**
  * Raise one operator alert: `logger.error` plus the monitoring webhook, or,
  * with a digest, `logger.error` now and the webhook when the digest is
- * flushed. Never throws; returns the single-alert message text.
+ * flushed. Log-only kinds are logged at info level and never sent.
+ * Never throws; returns the single-alert message text.
  */
 export async function raiseAutomatonAlert(
   kind: AutomatonAlertKind,
@@ -142,7 +146,12 @@ export async function raiseAutomatonAlert(
   digest?: AutomatonAlertDigest,
 ): Promise<string> {
   const message = `${TITLES[kind]} — ${subject}: ${truncate(detail)}`;
-  logger.error(`[automaton-alert] ${kind} ${subject}: ${truncate(detail)}`);
+  const logLine = `[automaton-alert] ${kind} ${subject}: ${truncate(detail)}`;
+  if (LOG_ONLY_KINDS.has(kind)) {
+    logger.info(logLine);
+    return message;
+  }
+  logger.error(logLine);
   if (digest) {
     const list = digest.entries.get(kind) ?? [];
     list.push({ subject, detail: truncate(detail) });
@@ -162,11 +171,9 @@ export function formatDigestMessage(
   kind: AutomatonAlertKind,
   turn: TurnLabel,
   entries: ReadonlyArray<{ subject: string; detail: string }>,
-  negativeTotal: number | null = null,
 ): string {
-  const totalNote = negativeTotal !== null && BALANCE_KINDS.has(kind) ? negativeTotalNote(negativeTotal) : '';
-  if (entries.length === 1) return `${TITLES[kind]} — ${entries[0].subject}: ${entries[0].detail}${totalNote}`;
-  let message = `${TITLES[kind]} — ${describeTurn(turn)}: ${entries.length} stable(s)${totalNote}`;
+  if (entries.length === 1) return `${TITLES[kind]} — ${entries[0].subject}: ${entries[0].detail}`;
+  let message = `${TITLES[kind]} — ${describeTurn(turn)}: ${entries.length} stable(s)`;
   for (let i = 0; i < entries.length; i++) {
     const line = `\n• ${entries[i].subject}: ${entries[i].detail}`;
     const rest = entries.length - i;
@@ -188,7 +195,7 @@ export function formatDigestMessage(
 export async function flushAlertDigest(digest: AutomatonAlertDigest, turn: TurnLabel): Promise<string[]> {
   const messages: string[] = [];
   for (const [kind, entries] of digest.entries) {
-    const message = formatDigestMessage(kind, turn, entries, digest.negativeBalanceTotal);
+    const message = formatDigestMessage(kind, turn, entries);
     messages.push(message);
     await dispatch(message);
   }

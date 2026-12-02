@@ -68,6 +68,7 @@ const mockLoadFacts = loadStableFacts as jest.MockedFunction<typeof loadStableFa
 const mockUpkeep = runFreeUpkeep as jest.MockedFunction<typeof runFreeUpkeep>;
 const mockExecute = executeAction as jest.MockedFunction<typeof executeAction>;
 const mockLoggerError = logger.error as jest.MockedFunction<typeof logger.error>;
+const infoLogs = (): string[] => (logger.info as jest.MockedFunction<typeof logger.info>).mock.calls.map(([message]) => String(message));
 const mockResume = jest.mocked(resumeIncompleteFitouts);
 
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
@@ -504,10 +505,12 @@ describe('runTurnStep — failures (R6.6, R7.8, R11.8)', () => {
     expect(mockUpkeep).toHaveBeenCalledTimes(2);
     expect(mockExecute).not.toHaveBeenCalled();
     expect(turnsOf(1)[0]).toMatchObject({ status: 'completed', startBalance: -5_000, endBalance: -5_000 });
-    expect(alerts.some((a) => a.includes('balance turned negative') && a.includes('stable-1'))).toBe(true);
+    // Balance changes are log-only: never sent to Discord.
+    expect(alerts.filter((a) => a.includes('balance'))).toEqual([]);
+    expect(infoLogs().some((l) => l.includes('automaton_negative_balance stable-1'))).toBe(true);
   });
 
-  it('sends one message per alert kind for the whole step, listing every stable', async () => {
+  it('logs the step negative-balance total once', async () => {
     addProfile(1, 10, { currency: -5_000 });
     addProfile(2, 20, { currency: -7_000 });
     addProfile(3, 30, { currency: -9_000 });
@@ -515,13 +518,11 @@ describe('runTurnStep — failures (R6.6, R7.8, R11.8)', () => {
 
     await runTurnStep(INPUT, sequential());
 
-    const negative = alerts.filter((a) => a.includes('balance turned negative'));
-    expect(negative).toHaveLength(1);
-    expect(negative[0]).toContain('season 3 cycle 42: 3 stable(s) (3 stable(s) negative in total)');
-    for (const key of ['stable-1', 'stable-2', 'stable-3']) expect(negative[0]).toContain(`• ${key}: `);
+    expect(alerts.filter((a) => a.includes('balance'))).toEqual([]);
+    expect(infoLogs().filter((l) => l.includes('season 3 cycle 42: 3 stable(s) started their turn with a negative balance'))).toHaveLength(1);
   });
 
-  it('lists only stables that turned negative or recovered, with the negative total', async () => {
+  it('logs only stables that turned negative or recovered', async () => {
     // Stable 1 was negative last turn and still is; stable 2 turns negative; stable 3 recovers.
     addProfile(1, 10, { currency: -5_000 });
     addProfile(2, 20, { currency: -7_000 });
@@ -533,21 +534,22 @@ describe('runTurnStep — failures (R6.6, R7.8, R11.8)', () => {
 
     await runTurnStep(INPUT, sequential());
 
-    const negative = alerts.filter((a) => a.includes('balance turned negative'));
+    const negative = infoLogs().filter((l) => l.includes('automaton_negative_balance'));
     expect(negative).toEqual([expect.stringContaining('stable-2: season 3 cycle 42 started at ₡-7,000')]);
-    expect(negative[0]).toContain('(2 stable(s) negative in total)');
-    expect(negative[0]).not.toContain('stable-1');
-    const recovered = alerts.filter((a) => a.includes('balance recovered'));
+    const recovered = infoLogs().filter((l) => l.includes('automaton_balance_recovered'));
     expect(recovered).toEqual([expect.stringContaining('stable-3: season 3 cycle 42 started at ₡12,000 after a negative balance')]);
+    expect(infoLogs().some((l) => l.includes('2 stable(s) started their turn with a negative balance'))).toBe(true);
+    expect(alerts.filter((a) => a.includes('balance'))).toEqual([]);
   });
 
-  it('sends nothing when every negative stable was already negative', async () => {
+  it('logs no transition when every negative stable was already negative', async () => {
     addProfile(1, 10, { currency: -5_000 });
     seedTurn({ profileId: 1, seasonNumber: 3, trigger: 'settlement', slot: 41, startBalance: -2_000 });
     script = () => saving;
 
     await runTurnStep(INPUT, sequential());
 
+    expect(infoLogs().filter((l) => l.includes('automaton_negative_balance') || l.includes('automaton_balance_recovered'))).toEqual([]);
     expect(alerts.filter((a) => a.includes('balance'))).toEqual([]);
   });
 
@@ -565,28 +567,30 @@ describe('runTurnStep — failures (R6.6, R7.8, R11.8)', () => {
     expect(alerts.filter((a) => a.includes('upkeep issue') && a.includes('AUTOMATON_TEAM_NAME_MISSING'))).toHaveLength(1);
   });
 
-  it('alerts once when the same Goal has been Saving for more than 14 consecutive turns', async () => {
+  it('logs once (never sends) when the same Goal has been Saving for more than 14 consecutive turns', async () => {
     addProfile(1, 10);
     const savingOutcome = [{ goalId: GOAL_ID, kind: 'saving', cost: 1, detail: {} }];
     for (let slot = 1; slot <= 14; slot++) {
       seedTurn({ profileId: 1, seasonNumber: 3, trigger: 'settlement', slot, goalOutcomes: savingOutcome });
     }
+    const streakLogs = (): string[] => infoLogs().filter((l) => l.includes('automaton_saving_streak'));
 
     await runTurnStep(INPUT, sequential());
-    expect(alerts.filter((a) => a.includes('saving for the same goal'))).toHaveLength(1);
-    expect(alerts.find((a) => a.includes('saving for the same goal'))).toContain('15 consecutive turns');
+    expect(streakLogs()).toHaveLength(1);
+    expect(streakLogs()[0]).toContain('15 consecutive turns');
 
     await runTurnStep({ ...INPUT, slot: 43 }, sequential());
-    expect(alerts.filter((a) => a.includes('saving for the same goal'))).toHaveLength(1);
+    expect(streakLogs()).toHaveLength(1);
+    expect(alerts.some((a) => a.includes('saving for the same goal'))).toBe(false);
   });
 
-  it('does not alert for a Saving run of 14 turns', async () => {
+  it('does not log a Saving run of 14 turns', async () => {
     addProfile(1, 10);
     for (let slot = 1; slot <= 13; slot++) {
       seedTurn({ profileId: 1, seasonNumber: 3, trigger: 'settlement', slot, goalOutcomes: [{ goalId: GOAL_ID, kind: 'saving', cost: 1, detail: {} }] });
     }
     await runTurnStep(INPUT, sequential());
-    expect(alerts.some((a) => a.includes('saving for the same goal'))).toBe(false);
+    expect(infoLogs().some((l) => l.includes('automaton_saving_streak'))).toBe(false);
   });
 });
 
