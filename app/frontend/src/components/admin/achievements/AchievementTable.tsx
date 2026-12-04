@@ -154,7 +154,7 @@ export function AchievementTable({ rows, who, showAllAccounts }: AchievementTabl
 
       <p className="px-5 pb-4 pt-3 text-xs text-tertiary">
         Unlocked and its rate count {who}. Median day counts from the season start; unlocks during preparation or the rollover re-award show as before start.
-        {showAllAccounts && ' All accounts also counts players who have not logged in this season.'}
+        {showAllAccounts && ' All accounts also counts players with no activity this season.'}
       </p>
     </AdminPanel>
   );

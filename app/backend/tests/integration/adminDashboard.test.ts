@@ -202,13 +202,15 @@ describe('Admin dashboard queries (database)', () => {
     const activityIds: number[] = [];
 
     beforeAll(async () => {
-      const create = (tag: string, data: { lastLoginAt: Date | null; createdAt: Date }) =>
+      const create = (tag: string, data: { lastLoginAt: Date | null; lastPurchaseAt?: Date; createdAt: Date }) =>
         prisma.user.create({ data: { username: `admdash_${tag}_${suffix}`, passwordHash: 'x', stableType: 'human', ...data } });
       activityIds.push(
         (await create('active', { lastLoginAt: new Date(now.getTime() - 2 * DAY), createdAt: new Date(now.getTime() - 30 * DAY) })).id,
         (await create('lapsed', { lastLoginAt: new Date(now.getTime() - 5 * DAY), createdAt: new Date(now.getTime() - 30 * DAY) })).id,
         (await create('never', { lastLoginAt: null, createdAt: new Date(now.getTime() - 4 * DAY) })).id,
         (await create('fresh', { lastLoginAt: null, createdAt: new Date(now.getTime() - HOUR) })).id,
+        // Signed in 20 days ago (30-day sign-ins), bought something yesterday.
+        (await create('buyer', { lastLoginAt: new Date(now.getTime() - 20 * DAY), lastPurchaseAt: new Date(now.getTime() - DAY), createdAt: new Date(now.getTime() - 30 * DAY) })).id,
         (await create('prevweek', { lastLoginAt: new Date(now.getTime() - 9 * DAY), createdAt: new Date(now.getTime() - 10 * DAY) })).id,
       );
     });
@@ -223,8 +225,9 @@ describe('Admin dashboard queries (database)', () => {
     }
 
     it('counts active, new, previous-new and inactive players', async () => {
-      expect(await count('total')).toBe(5);
-      expect(await count('active7d')).toBe(2); // active, lapsed
+      expect(await count('total')).toBe(6);
+      // Activity = latest login, purchase or registration.
+      expect(await count('active7d')).toBe(5); // active, lapsed, never, fresh, buyer
       expect(await count('new7d')).toBe(2); // never, fresh
       expect(await count('newPrevious7d')).toBe(1); // prevweek
       expect(await count('inactive3d')).toBe(3); // lapsed, never, prevweek

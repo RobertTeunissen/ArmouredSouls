@@ -256,7 +256,7 @@ export async function executeSeasonRollover(options: RolloverOptions): Promise<R
     await tracker.start('purge', 'Deleting generated stables');
     const purgeStart = Date.now();
     const generatedStablesDeleted = await deleteGeneratedStables((deleted, total) => tracker?.generatedProgress(deleted, total));
-    // Human stables with no login since this season started. They are in the
+    // Human stables with no activity since this season started. They are in the
     // archive written above; the accounts go so they stop counting as players.
     const startedAtOfSeason = await seasonStartedAt(completedSeasonNumber);
     const dormantStablesDeleted = startedAtOfSeason

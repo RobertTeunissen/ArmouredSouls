@@ -43,7 +43,13 @@ describe('buildHumanActivityWhere', () => {
   });
 
   it('uses inclusive 7-day windows for active and new players', () => {
-    expect((where.active7d.AND as unknown[])[1]).toEqual({ lastLoginAt: { gte: ago(7 * DAY) } });
+    expect((where.active7d.AND as unknown[])[1]).toEqual({
+      OR: [
+        { lastLoginAt: { gte: ago(7 * DAY) } },
+        { lastPurchaseAt: { gte: ago(7 * DAY) } },
+        { createdAt: { gte: ago(7 * DAY) } },
+      ],
+    });
     expect((where.new7d.AND as unknown[])[1]).toEqual({ createdAt: { gte: ago(7 * DAY) } });
   });
 
@@ -51,11 +57,12 @@ describe('buildHumanActivityWhere', () => {
     expect((where.newPrevious7d.AND as unknown[])[1]).toEqual({ createdAt: { gte: ago(14 * DAY), lt: ago(7 * DAY) } });
   });
 
-  it('counts never-logged-in players as inactive by registration date', () => {
+  it('counts a player as inactive only when login, last purchase and registration are all older than 3 days', () => {
     expect((where.inactive3d.AND as unknown[])[1]).toEqual({
-      OR: [
-        { lastLoginAt: { lt: ago(3 * DAY) } },
-        { lastLoginAt: null, createdAt: { lt: ago(3 * DAY) } },
+      AND: [
+        { OR: [{ lastLoginAt: null }, { lastLoginAt: { lt: ago(3 * DAY) } }] },
+        { OR: [{ lastPurchaseAt: null }, { lastPurchaseAt: { lt: ago(3 * DAY) } }] },
+        { createdAt: { lt: ago(3 * DAY) } },
       ],
     });
   });

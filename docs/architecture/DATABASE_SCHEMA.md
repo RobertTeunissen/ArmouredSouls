@@ -880,7 +880,7 @@ model CycleSnapshot {
 
 ### AdminKpiSnapshot Model
 
-Human-player activity counts captured once per competitive settlement, so the admin dashboard can show "vs previous 7 days" trends. `users.last_login_at` only holds the latest login, so these counts cannot be rebuilt later. Written by `adminKpiSnapshotService.recordKpiSnapshotNonFatal` after the cycle closes; a failure is logged and never fails settlement.
+Human-player activity counts captured once per competitive settlement, so the admin dashboard can show "vs previous 7 days" trends. `users.last_login_at` and `users.last_purchase_at` only hold the latest login and player action, so these counts cannot be rebuilt later. Snapshots before Dec 2026 counted logins only. Written by `adminKpiSnapshotService.recordKpiSnapshotNonFatal` after the cycle closes; a failure is logged and never fails settlement.
 
 ```prisma
 model AdminKpiSnapshot {

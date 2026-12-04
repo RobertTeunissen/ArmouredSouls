@@ -22,10 +22,10 @@ function StableTile({ label, counts, effect, tone }: { label: string; counts: St
   );
 }
 
-/** Human stables with no login this season: archived, then deleted. */
+/** Human stables with no activity (login, purchase, manual repair) this season: archived, then deleted. */
 function DormantStables({ dormant }: { dormant: RolloverPreview['dormantHumanStables'] }): ReactNode {
   if (dormant.count === 0) {
-    return <p className="text-xs text-secondary">Every human stable has logged in this season; none is deleted as dormant.</p>;
+    return <p className="text-xs text-secondary">Every human stable has been active this season; none is deleted as dormant.</p>;
   }
   const more = dormant.count - dormant.names.length;
   return (
@@ -36,7 +36,7 @@ function DormantStables({ dormant }: { dormant: RolloverPreview['dormantHumanSta
           Dormant human stables
         </span>
         <span className="text-error">
-          <span aria-hidden="true">✗ </span>{formatCount(dormant.count)} deleted: no login this season
+          <span aria-hidden="true">✗ </span>{formatCount(dormant.count)} deleted: no activity this season
         </span>
       </summary>
       <div className="border-t border-white/10 px-4 py-2 text-xs text-secondary">

@@ -4,7 +4,7 @@
  *
  * This season only (a rollover deletes every unlock). Stable type in the URL
  * as `?stables=` (Players, Automatons, Generated; default Players). Player
- * rates are out of the players who logged in since the season started, so
+ * rates are out of the players active since the season started, so
  * dormant accounts do not drag every rate down. Sections: headline numbers,
  * unlock rate per achievement by tier, two balance notes, and the full table.
  * Data: `GET /api/admin/achievements/analytics?stables=`.
@@ -35,7 +35,7 @@ import type { AchievementAnalytics } from '@shared/types';
 /** Who the rates are out of, in the page's words. */
 function populationWords(data: AchievementAnalytics): { who: string; scope: string } {
   if (data.stables === 'players') {
-    const since = data.seasonStartedAt ? ` (logged in since ${dayMonth(data.seasonStartedAt)})` : '';
+    const since = data.seasonStartedAt ? ` (active since ${dayMonth(data.seasonStartedAt)})` : '';
     return {
       who: 'active players',
       scope: `This season · ${formatCount(data.population)} active ${data.population === 1 ? 'player' : 'players'}${since} of ${formatCount(data.totalStables)} accounts · rates are of active players`,

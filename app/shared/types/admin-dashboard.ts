@@ -62,7 +62,11 @@ export interface DashboardStatus {
   timestamp: string;
 }
 
-/** Human-player activity block of the dashboard KPIs (always human stables). */
+/**
+ * Human-player activity block of the dashboard KPIs (always human stables).
+ * Activity = latest of last login, last purchase/sale/upgrade/manual repair
+ * and registration.
+ */
 export interface DashboardHumanPlayers {
   total: number;
   active7d: number;
@@ -84,7 +88,7 @@ export interface DashboardKpis {
   totalBattles: number;
   /**
    * @deprecated Counts users with a robot updated in 7 days, which battles do
-   * for nearly every stable. Use `humanPlayers.active7d` (login-based).
+   * for nearly every stable. Use `humanPlayers.active7d` (login or player action).
    */
   activeUsersLast7d: number;
   currentCycle: number;

@@ -34,7 +34,7 @@ const COLUMNS: readonly Column[] = [
   { key: 'battles', label: 'Battles (season)', align: 'right' },
   { key: 'winRate', label: 'Win %', align: 'right' },
   { key: 'balance', label: 'Balance', align: 'right' },
-  { key: 'lastLogin', label: 'Last login', align: 'left' },
+  { key: 'lastActive', label: 'Last active', align: 'left' },
   { key: 'joined', label: 'Joined', align: 'left' },
   { key: 'issues', label: 'Issues', align: 'left' },
 ];
@@ -103,7 +103,7 @@ export function PlayersTable({ rows, sort, now, onSort, onOpen }: PlayersTablePr
                 <td className="px-3 py-2 text-right tabular-nums text-white">{row.battles.toLocaleString('en-US')}</td>
                 <td className="px-3 py-2 text-right tabular-nums text-white">{winRateText(row)}</td>
                 <td className={`px-3 py-2 text-right tabular-nums ${row.issues.some((i) => i.code === 'low_balance') ? 'text-error' : 'text-white'}`}>{creditsText(row.currency)}</td>
-                <td className="whitespace-nowrap px-3 py-2 text-white">{lastSeenText(row.lastLoginAt, now)}</td>
+                <td className="whitespace-nowrap px-3 py-2 text-white">{lastSeenText(row.lastActiveAt, now)}</td>
                 <td className="whitespace-nowrap px-3 py-2 text-secondary">{shortDateText(row.createdAt)}</td>
                 <td className="px-3 py-2"><Issues issues={row.issues} /></td>
               </tr>
@@ -126,7 +126,7 @@ export function PlayersTable({ rows, sort, now, onSort, onOpen }: PlayersTablePr
                 <span className={`shrink-0 tabular-nums text-sm ${row.issues.some((i) => i.code === 'low_balance') ? 'text-error' : 'text-white'}`}>{creditsText(row.currency)}</span>
               </span>
               <span className="mt-0.5 block text-xs text-secondary">
-                {row.robots} robots · {row.battles.toLocaleString('en-US')} battles · {winRateText(row)} won · {lastSeenText(row.lastLoginAt, now)}
+                {row.robots} robots · {row.battles.toLocaleString('en-US')} battles · {winRateText(row)} won · active {lastSeenText(row.lastActiveAt, now)}
               </span>
               {row.issues.length > 0 && <span className="mt-1.5 block"><Issues issues={row.issues} /></span>}
             </button>

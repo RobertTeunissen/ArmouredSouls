@@ -7,13 +7,13 @@ import type { PlayerRow, PlayerSegment, StableType } from '@shared/types';
 export type PlayersSegmentFilter = 'all' | PlayerSegment | 'onboarding' | 'low-balance';
 const PLAYER_SEGMENT_FILTERS: readonly PlayersSegmentFilter[] = ['all', 'active', 'inactive', 'dormant', 'onboarding', 'low-balance'];
 
-export type PlayersSortKey = 'stable' | 'robots' | 'battles' | 'winRate' | 'balance' | 'lastLogin' | 'joined' | 'issues';
-const PLAYER_SORT_KEYS: readonly PlayersSortKey[] = ['stable', 'robots', 'battles', 'winRate', 'balance', 'lastLogin', 'joined', 'issues'];
+export type PlayersSortKey = 'stable' | 'robots' | 'battles' | 'winRate' | 'balance' | 'lastActive' | 'joined' | 'issues';
+const PLAYER_SORT_KEYS: readonly PlayersSortKey[] = ['stable', 'robots', 'battles', 'winRate', 'balance', 'lastActive', 'joined', 'issues'];
 export interface PlayersSort {
   key: PlayersSortKey;
   direction: 'asc' | 'desc';
 }
-const DEFAULT_PLAYERS_SORT: PlayersSort = { key: 'lastLogin', direction: 'desc' };
+const DEFAULT_PLAYERS_SORT: PlayersSort = { key: 'lastActive', direction: 'desc' };
 export const PLAYERS_PAGE_SIZE = 25;
 
 export interface PlayersViewState {
@@ -90,7 +90,7 @@ function sortValue(row: PlayerRow, key: PlayersSortKey): number | string {
     case 'battles': return row.battles;
     case 'winRate': return row.winRate ?? -1;
     case 'balance': return row.currency;
-    case 'lastLogin': return new Date(row.lastLoginAt ?? row.createdAt).getTime();
+    case 'lastActive': return new Date(row.lastActiveAt).getTime();
     case 'joined': return new Date(row.createdAt).getTime();
     case 'issues': return row.issues.length;
   }

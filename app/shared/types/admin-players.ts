@@ -22,7 +22,12 @@ export interface PlayerDetail {
   role: string;
   currency: number;
   createdAt: string;
+  /** Latest of `lastLoginAt`, `lastPurchaseAt` and `createdAt`; what the segment reads. */
+  lastActiveAt: string;
+  /** Last password login (sign-ins last 30 days on ACC, so this is rarely recent). */
   lastLoginAt: string | null;
+  /** Last player action on the ledger: purchase, sale, upgrade or manual repair. */
+  lastPurchaseAt: string | null;
   segment: PlayerSegment | null;
   onboarding: { completed: boolean; skipped: boolean; currentStep: number };
   battles: number;
@@ -86,7 +91,8 @@ export interface PlayerRow {
   /** Whole percent; null without battles. */
   winRate: number | null;
   currency: number;
-  lastLoginAt: string | null;
+  /** Latest of last login, last player action (purchase, sale, upgrade, manual repair) and registration. */
+  lastActiveAt: string;
   createdAt: string;
   segment: PlayerSegment;
   issues: PlayerIssue[];

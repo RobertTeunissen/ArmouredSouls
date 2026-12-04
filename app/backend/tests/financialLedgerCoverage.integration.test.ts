@@ -2,6 +2,7 @@ import prisma from '../src/lib/prisma';
 import { withAuditSequence } from '../src/services/common/auditSequence';
 import { applyCreditMutation } from '../src/services/financial/creditMutationService';
 import { applyPrestigeAward } from '../src/services/financial/prestigeService';
+import { buildPurchaseBreakdown } from '../src/services/financial/financialBreakdowns';
 import { getCurrentSettlementCycleNumber, settleCycle } from '../src/services/financial/settlementService';
 import type { BattleIncomeBreakdown, PrestigeAwardBreakdown } from '../src/types';
 
@@ -100,6 +101,35 @@ describe('Spec 53 financial pairing and identity integration', () => {
     expect(audits[0].payload).toMatchObject({ financialEventId, amount: 100, balanceAfter: 1_100 });
     expect(audits[0].financialEventId).toBe(financialEventId);
     expect(user?.currency).toBe(1_100);
+  });
+
+  it('records a player action (weapon purchase) in users.last_purchase_at, and not income', async () => {
+    // Own stable: the other tests here assert the shared stable's balance.
+    const { id: buyerId } = await prisma.user.create({
+      data: { username: `spec53_buyer_${Date.now()}_${Math.floor(Math.random() * 10_000)}`, passwordHash: 'integration-test-hash', currency: 1_000 },
+      select: { id: true },
+    });
+    try {
+      const incomeId = `spec53:activity-income:${buyerId}:${cycleNumber}`;
+      await applyCreditMutation({
+        cycleNumber, userId: buyerId, amount: 10, description: 'Income', financialEventId: incomeId,
+        transactionType: 'battle_income', breakdown: battleBreakdown(incomeId, 10),
+      });
+      expect((await prisma.user.findUniqueOrThrow({ where: { id: buyerId } })).lastPurchaseAt).toBeNull();
+
+      const purchaseId = `spec53:activity-purchase:${buyerId}:${cycleNumber}`;
+      const at = new Date('2026-12-02T10:00:00.000Z');
+      await applyCreditMutation({
+        cycleNumber, userId: buyerId, amount: -50, description: 'Purchased weapon', financialEventId: purchaseId,
+        transactionType: 'weapon_purchase', timestamp: at,
+        breakdown: buildPurchaseBreakdown({ transactionType: 'weapon_purchase', sourceEventId: purchaseId, amount: -50, operation: 'weapon_purchase', itemId: 1, basePrice: 50 }),
+      });
+      expect((await prisma.user.findUniqueOrThrow({ where: { id: buyerId } })).lastPurchaseAt).toEqual(at);
+    } finally {
+      await prisma.auditLog.deleteMany({ where: { userId: buyerId } });
+      await prisma.financialLedger.deleteMany({ where: { userId: buyerId } });
+      await prisma.user.delete({ where: { id: buyerId } });
+    }
   });
 
   it('should suppress identical retries and reject conflicting identity reuse', async () => {

@@ -1,6 +1,7 @@
 import type { Prisma } from '../../../generated/prisma';
 import prisma from '../../lib/prisma';
 import { lockUserForSpending } from '../../lib/creditGuard';
+import { isPlayerAction } from '../../utils/playerActivity';
 import { FinancialError, FinancialErrorCode } from '../../errors';
 import {
   assertTransactionType,
@@ -281,9 +282,12 @@ async function applyInsideTransaction(
   if (afterLock) return resultFromExisting(afterLock, canonicalInput);
 
   const balanceAfter = lockedUser.currency + canonicalInput.amount;
+  const playerAction = isPlayerAction(canonicalInput.transactionType, canonicalInput.breakdown);
   await tx.user.update({
     where: { id: canonicalInput.userId },
-    data: { currency: balanceAfter },
+    data: playerAction
+      ? { currency: balanceAfter, lastPurchaseAt: canonicalInput.timestamp ?? new Date() }
+      : { currency: balanceAfter },
   });
 
   let result: CreditMutationResult | undefined;

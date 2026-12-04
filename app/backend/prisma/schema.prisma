@@ -71,6 +71,10 @@ model User {
 
   // ===== TIMESTAMPS =====
   lastLoginAt DateTime? @map("last_login_at")
+  // Last credit mutation the player caused (purchase, sale, upgrade, manual
+  // repair; utils/playerActivity.ts). Sign-ins last 30 days on ACC, so a
+  // login alone no longer shows who is playing.
+  lastPurchaseAt DateTime? @map("last_purchase_at")
   createdAt   DateTime  @default(now()) @map("created_at")
   updatedAt   DateTime  @updatedAt @map("updated_at")
 
