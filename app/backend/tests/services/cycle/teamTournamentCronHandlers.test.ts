@@ -19,8 +19,8 @@ const mockSchedule = jest.fn().mockImplementation(() => ({
 }));
 jest.mock('node-cron', () => ({
   __esModule: true,
-  default: { schedule: (...args: any[]) => mockSchedule(...args) },
-  schedule: (...args: any[]) => mockSchedule(...args),
+  default: { schedule: (...args: unknown[]) => mockSchedule(...args) },
+  schedule: (...args: unknown[]) => mockSchedule(...args),
 }));
 
 // Mock logger

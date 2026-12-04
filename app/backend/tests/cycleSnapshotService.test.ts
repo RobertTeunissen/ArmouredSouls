@@ -11,7 +11,6 @@ import prisma from '../src/lib/prisma';
 
 describe('CycleSnapshotService', () => {
   const testCycleNumber = 9999;
-  const testUserId = 1;
 
   beforeAll(async () => {
     // Clean up any existing test data

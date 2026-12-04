@@ -8,6 +8,16 @@ import matchesRoutes from '../src/routes/matches';
 import { errorHandler } from '../src/middleware/errorHandler';
 import { battleLogFixture } from './helpers/battleLogFixture';
 
+/** The fields of `GET /api/matches/upcoming` rows these tests read. */
+interface ResponseMatch {
+  id: number;
+  matchType: string;
+  teamBattleTeam1: { members: unknown[]; combinedELO: number; [field: string]: unknown };
+  teamBattleTeam2: { members: unknown[]; combinedELO: number; [field: string]: unknown };
+  [field: string]: unknown;
+}
+
+
 const app = express();
 
 app.use(cors());
@@ -225,16 +235,16 @@ describe('Feature: tag-team-matches, Property 25: Match List Inclusion', () => {
             ...scheduledMatches.map((m) => m.id),
             ...tagTeamMatches.map((m) => m.id),
           ]);
-          const ours = response.body.matches.filter((m: any) => createdIds.has(m.id));
+          const ours = (response.body.matches as ResponseMatch[]).filter((m) => createdIds.has(m.id));
 
           const leagueMatchesInResponse = ours.filter(
-            (m: any) => m.matchType === 'league_1v1'
+            (m) => m.matchType === 'league_1v1'
           );
           expect(leagueMatchesInResponse.length).toBe(scheduledMatches.length);
 
           // Verify all scheduled tag team matches are included with tag_team indicator
           const tagTeamMatchesInResponse = ours.filter(
-            (m: any) => m.matchType === 'tag_team'
+            (m) => m.matchType === 'tag_team'
           );
           expect(tagTeamMatchesInResponse.length).toBe(tagTeamMatches.length);
 
@@ -246,7 +256,7 @@ describe('Feature: tag-team-matches, Property 25: Match List Inclusion', () => {
           // Tag Team was its own entity; it is now a combat mode on TeamBattle, whose
           // roster is `members[]`. `matchmakingApi.ts` and `TeamBattleMatchCard.tsx`
           // read the current shape.
-          tagTeamMatchesInResponse.forEach((match: any) => {
+          tagTeamMatchesInResponse.forEach((match) => {
             expect(match.matchType).toBe('tag_team');
             expect(match.teamBattleTeam1).toBeDefined();
             expect(match.teamBattleTeam2).toBeDefined();
@@ -393,19 +403,19 @@ describe('Feature: tag-team-matches, Property 25: Match List Inclusion', () => {
           expect(Array.isArray(response.body.data)).toBe(true);
 
           // Verify all 1v1 battles are included
-          const battles1v1InResponse = response.body.data.filter(
-            (b: any) => b.battleType === 'league'
+          const battles1v1InResponse = (response.body.data as { battleType: string }[]).filter(
+            (b) => b.battleType === 'league'
           );
           expect(battles1v1InResponse.length).toBe(battles1v1.length);
 
           // Verify all tag team battles are included with tag_team battleType
-          const battlesTagTeamInResponse = response.body.data.filter(
-            (b: any) => b.battleType === 'tag_team'
+          const battlesTagTeamInResponse = (response.body.data as { battleType: string }[]).filter(
+            (b) => b.battleType === 'tag_team'
           );
           expect(battlesTagTeamInResponse.length).toBe(battlesTagTeam.length);
 
           // Verify tag team battles have proper battleType indicator
-          battlesTagTeamInResponse.forEach((battle: any) => {
+          battlesTagTeamInResponse.forEach((battle) => {
             expect(battle.battleType).toBe('tag_team');
           });
 

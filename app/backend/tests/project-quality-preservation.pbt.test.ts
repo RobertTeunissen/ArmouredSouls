@@ -89,13 +89,12 @@ describe('Preservation — Existing Behavior Unchanged', () => {
         fc.constantFrom(...expectedCommands),
         (expectation: CiJobExpectation) => {
           // Extract the job block from ci.yml
-          const jobRegex = new RegExp(
-            `${expectation.jobName}:[\\s\\S]*?(?=\\n  \\w[\\w-]*:|$)`,
-          );
-          const jobMatch = ciYml.match(jobRegex);
-          expect(jobMatch).not.toBeNull();
-
-          const jobBlock = jobMatch![0];
+          const start = ciYml.indexOf(`${expectation.jobName}:`);
+          expect(start).toBeGreaterThanOrEqual(0);
+          const rest = ciYml.slice(start);
+          // The block runs until the next job key (two-space indent) or the end.
+          const next = rest.slice(1).search(/\n {2}\w[\w-]*:/);
+          const jobBlock = next === -1 ? rest : rest.slice(0, next + 1);
           expect(jobBlock).toContain(expectation.requiredCommand);
         },
       ),

@@ -14,7 +14,13 @@ import { BattleErrorCode } from '../../../src/errors/battleErrors';
 
 // ─── Mock Factories ─────────────────────────────────────────────────
 
-function createMockRobot(id: number, name: string, overrides: Partial<any> = {}): any {
+/** Robot fields to override, plus `weaponOverrides` for the main weapon. */
+interface MockRobotOverrides {
+  weaponOverrides?: Record<string, unknown>;
+  [field: string]: unknown;
+}
+
+function createMockRobot(id: number, name: string, overrides: MockRobotOverrides = {}): RobotWithWeapons {
   return {
     id,
     name,
@@ -123,30 +129,33 @@ function createMockRobot(id: number, name: string, overrides: Partial<any> = {})
     },
     offhandWeapon: null,
     ...overrides,
-  };
+  } as unknown as RobotWithWeapons;
 }
 
 // ─── Unit Tests: SpatialGrid ────────────────────────────────────────
+
+/** The grid's private cell size. */
+const cellSizeOf = (grid: SpatialGrid): number => (grid as unknown as { cellSize: number }).cellSize;
 
 describe('SpatialGrid', () => {
   describe('constructor', () => {
     it('should produce cellSize = maxWeaponRange + 10 for typical ranges', () => {
       const grid2 = new SpatialGrid(2);
-      expect((grid2 as any).cellSize).toBe(12); // 2 + 10
+      expect(cellSizeOf(grid2)).toBe(12); // 2 + 10
 
       const grid12 = new SpatialGrid(12);
-      expect((grid12 as any).cellSize).toBe(22); // 12 + 10
+      expect(cellSizeOf(grid12)).toBe(22); // 12 + 10
 
       const grid15 = new SpatialGrid(15);
-      expect((grid15 as any).cellSize).toBe(25); // 15 + 10
+      expect(cellSizeOf(grid15)).toBe(25); // 15 + 10
     });
 
     it('should enforce minimum cellSize of 1', () => {
       const grid = new SpatialGrid(0);
-      expect((grid as any).cellSize).toBe(10); // max(0 + 10, 1) = 10
+      expect(cellSizeOf(grid)).toBe(10); // max(0 + 10, 1) = 10
 
       const gridNeg = new SpatialGrid(-20);
-      expect((gridNeg as any).cellSize).toBe(1); // max(-20 + 10, 1) = 1
+      expect(cellSizeOf(gridNeg)).toBe(1); // max(-20 + 10, 1) = 1
     });
   });
 
@@ -396,7 +405,6 @@ describe('Property-based tests', () => {
       //
       // Strategy: mock Math.random with a deterministic sequence for both runs
       const seed = 42;
-      const callCount = 0;
 
       // Simple seeded PRNG (mulberry32)
       function mulberry32(a: number): () => number {
@@ -476,14 +484,12 @@ describe('Property-based tests', () => {
       });
 
       // Extract movement events and positions from all events
-      const TICK = 0.1;
       // Maximum theoretical speed: servoMotors caps at ~40 in our test data
       // effectiveMovementSpeed is derived from servoMotors with modifiers
       // Conservative upper bound: base speed × closing bonus × stance modifier
       // Base speed ≈ servoMotors * 0.2 ≈ 8, with closing bonus 1.5x → 12
       // Add a generous safety margin for any combat-related speed boosts
       const MAX_SPEED_BOUND = 20; // generous upper bound for any robot's speed per tick
-      const MAX_DISPLACEMENT_PER_TICK = MAX_SPEED_BOUND * TICK;
 
       // Track positions per robot across events that have position data
       const robotPositionHistory: Map<string, Array<{ timestamp: number; x: number; y: number }>> = new Map();
@@ -504,7 +510,7 @@ describe('Property-based tests', () => {
 
       // Verify no teleportation: distance between consecutive positions
       // should not exceed speed × time_delta
-      for (const [name, history] of robotPositionHistory) {
+      for (const history of robotPositionHistory.values()) {
         for (let i = 1; i < history.length; i++) {
           const prev = history[i - 1];
           const curr = history[i];

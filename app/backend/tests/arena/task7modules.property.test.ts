@@ -31,12 +31,17 @@ function makeIntent(): MovementIntent {
   };
 }
 
+/** The robot fields these modules read; the rest of the Prisma row is not needed. */
+function partialRobot(fields: Record<string, unknown>): RobotCombatState['robot'] {
+  return fields as unknown as RobotCombatState['robot'];
+}
+
 function makeState(overrides: Partial<RobotCombatState> = {}): RobotCombatState {
   return {
-    robot: {
+    robot: partialRobot({
       loadoutType: 'single',
       stance: 'balanced',
-      mainWeapon: { weapon: makeWeapon() } as any,
+      mainWeapon: { weapon: makeWeapon() },
       offhandWeapon: null,
       threatAnalysis: 1,
       combatAlgorithms: 25,
@@ -44,7 +49,7 @@ function makeState(overrides: Partial<RobotCombatState> = {}): RobotCombatState 
       syncProtocols: 0,
       supportSystems: 0,
       formationTactics: 0,
-    } as any,
+    }),
     currentHP: 100,
     maxHP: 100,
     currentShield: 50,
@@ -177,7 +182,7 @@ describe('counterAttack property tests', () => {
           fc.double({ min: 2.01, max: 50, noNaN: true, noDefaultInfinity: true }),
           (distance) => {
             const defender = makeState({
-              robot: {
+              robot: partialRobot({
                 loadoutType: 'single',
                 stance: 'balanced',
                 mainWeapon: {
@@ -186,10 +191,10 @@ describe('counterAttack property tests', () => {
                     name: 'Combat Knife',
                     rangeBand: 'melee',
                   }),
-                } as any,
+                },
                 offhandWeapon: null,
                 hydraulicSystems: 25,
-              } as any,
+              }),
             });
 
             const result = resolveCounter(defender, distance);
@@ -207,7 +212,7 @@ describe('counterAttack property tests', () => {
           fc.double({ min: 0, max: 2, noNaN: true, noDefaultInfinity: true }),
           (distance) => {
             const defender = makeState({
-              robot: {
+              robot: partialRobot({
                 loadoutType: 'single',
                 stance: 'balanced',
                 mainWeapon: {
@@ -216,10 +221,10 @@ describe('counterAttack property tests', () => {
                     name: 'Combat Knife',
                     rangeBand: 'melee',
                   }),
-                } as any,
+                },
                 offhandWeapon: null,
                 hydraulicSystems: 25,
-              } as any,
+              }),
             });
 
             const result = resolveCounter(defender, distance);
@@ -232,7 +237,7 @@ describe('counterAttack property tests', () => {
 
     it('should allow offhand fallback for dual-wield mixed at distance > 2', () => {
       const defender = makeState({
-        robot: {
+        robot: partialRobot({
           loadoutType: 'dual_wield',
           stance: 'balanced',
           mainWeapon: {
@@ -241,7 +246,7 @@ describe('counterAttack property tests', () => {
               name: 'Combat Knife',
               rangeBand: 'melee',
             }),
-          } as any,
+          },
           offhandWeapon: {
             weapon: makeWeapon({
               weaponType: 'energy',
@@ -249,9 +254,9 @@ describe('counterAttack property tests', () => {
               name: 'Laser Pistol',
               rangeBand: 'mid',
             }),
-          } as any,
+          },
           hydraulicSystems: 25,
-        } as any,
+        }),
       });
 
       const result = resolveCounter(defender, 5);
@@ -268,7 +273,7 @@ describe('counterAttack property tests', () => {
   describe('Property 28b: Counter hydraulic/Logic Cores bonuses by band', () => {
     function makeDefender(rangeBand: RangeBand, logicCores: number, hydraulicSystems: number): RobotCombatState {
       return makeState({
-        robot: {
+        robot: partialRobot({
           loadoutType: 'single',
           stance: 'balanced',
           mainWeapon: {
@@ -277,11 +282,11 @@ describe('counterAttack property tests', () => {
               name: rangeBand === 'melee' ? 'Combat Knife' : 'Railgun',
               rangeBand,
             }),
-          } as any,
+          },
           offhandWeapon: null,
           hydraulicSystems,
           logicCores,
-        } as any,
+        }),
       });
     }
 

@@ -212,11 +212,11 @@ describe('JWT Service', () => {
     });
 
     it('should throw error for null user', () => {
-      expect(() => generateToken(null as any)).toThrow('Invalid user data: id, username, and role are required');
+      expect(() => generateToken(null as never)).toThrow('Invalid user data: id, username, and role are required');
     });
 
     it('should throw error for undefined user', () => {
-      expect(() => generateToken(undefined as any)).toThrow('Invalid user data: id, username, and role are required');
+      expect(() => generateToken(undefined as never)).toThrow('Invalid user data: id, username, and role are required');
     });
 
     it('should handle usernames with special characters', () => {

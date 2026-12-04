@@ -3,7 +3,6 @@ import winston from 'winston';
 import { Writable } from 'stream';
 import express, { Request, Response } from 'express';
 import request from 'supertest';
-import { requestLogger } from '../src/middleware/requestLogger';
 
 /** Create a writable stream that captures chunks into an array */
 function captureStream(logs: string[]): Writable {

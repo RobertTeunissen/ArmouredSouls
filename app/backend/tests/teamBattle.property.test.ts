@@ -477,9 +477,6 @@ describe('Team Battle Property Tests', () => {
    */
   describe('Property 8: Team Membership State Machine', () => {
     let testUserId: number;
-    const createdRobotIds: number[] = [];
-    const createdTeamIds: number[] = [];
-    const createdSubscriptionIds: number[] = [];
 
     beforeAll(async () => {
       // Create a test user (stable)
@@ -587,15 +584,6 @@ describe('Team Battle Property Tests', () => {
           eventType,
           status: 'active',
         },
-      });
-    }
-
-    /**
-     * Helper: Remove a robot's subscription.
-     */
-    async function unsubscribeRobot(robotId: number, eventType: string): Promise<void> {
-      await prisma.subscription.deleteMany({
-        where: { robotId, eventType },
       });
     }
 

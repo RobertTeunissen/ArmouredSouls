@@ -63,8 +63,6 @@ function createMockReqResNext(token: string) {
 }
 
 describe('Feature: security-audit-guardrails, Property 6: Token version invalidation round-trip', () => {
-  const jwtSecret = process.env.JWT_SECRET || 'dev-secret-change-in-production';
-
   afterEach(() => {
     jest.clearAllMocks();
   });

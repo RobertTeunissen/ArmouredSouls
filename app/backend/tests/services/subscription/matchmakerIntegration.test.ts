@@ -30,7 +30,7 @@ const mockPrisma = {
   $transaction: jest.fn(),
 };
 // By default, $transaction executes the callback with mockPrisma as tx
-mockPrisma.$transaction.mockImplementation((fn: (tx: any) => Promise<unknown>) => fn(mockPrisma));
+mockPrisma.$transaction.mockImplementation((fn: (tx: typeof mockPrisma) => Promise<unknown>) => fn(mockPrisma));
 
 jest.mock('../../../src/lib/prisma', () => ({
   __esModule: true,
@@ -56,11 +56,9 @@ jest.mock('../../../src/services/subscription/subscriptionService', () => ({
 }));
 
 import logger from '../../../src/config/logger';
-import { getInstancesForTier } from '../../../src/services/league/leagueInstanceService';
+import type { Prisma } from '../../../generated/prisma';
 
 const mockLogger = logger as jest.Mocked<typeof logger>;
-const mockGetInstancesForTier = getInstancesForTier as jest.MockedFunction<typeof getInstancesForTier>;
-const mockCheckTeamSchedulingReadiness = jest.fn();
 
 // ── Imports (after mocks) ────────────────────────────────────────────
 
@@ -79,7 +77,7 @@ describe('Matchmaker Subscription Integration', () => {
   describe('League Matchmaker', () => {
     it('should call subscription.findMany with eventType league and robot IDs', async () => {
       // Mock standing.findMany for instance discovery and robot ID lookup
-      mockPrisma.standing.findMany.mockImplementation((args: any) => {
+      mockPrisma.standing.findMany.mockImplementation((args?: Prisma.StandingFindManyArgs) => {
         // Distinct instances query
         if (args?.distinct) {
           return Promise.resolve([{ leagueInstanceId: 'bronze-1' }]);
@@ -115,7 +113,7 @@ describe('Matchmaker Subscription Integration', () => {
       // No already scheduled participants
       mockPrisma.scheduledMatchParticipant.findMany.mockResolvedValue([]);
 
-      await runMatchmakingForTier('bronze' as any, new Date());
+      await runMatchmakingForTier('bronze', new Date());
 
       // Verify subscription batch query was called with correct event type
       expect(mockPrisma.subscription.findMany).toHaveBeenCalledWith(
@@ -131,7 +129,7 @@ describe('Matchmaker Subscription Integration', () => {
 
     it('should exclude robots without league subscription and log exclusion', async () => {
       // Mock standing.findMany for instance discovery and robot ID lookup
-      mockPrisma.standing.findMany.mockImplementation((args: any) => {
+      mockPrisma.standing.findMany.mockImplementation((args?: Prisma.StandingFindManyArgs) => {
         if (args?.distinct) {
           return Promise.resolve([{ leagueInstanceId: 'bronze-1' }]);
         }
@@ -152,7 +150,7 @@ describe('Matchmaker Subscription Integration', () => {
       mockPrisma.scheduledMatch.findMany.mockResolvedValue([]);
       mockPrisma.scheduledMatchParticipant.findMany.mockResolvedValue([]);
 
-      await runMatchmakingForTier('bronze' as any, new Date());
+      await runMatchmakingForTier('bronze', new Date());
 
       // Verify exclusion log was emitted
       expect(mockLogger.info).toHaveBeenCalledWith(

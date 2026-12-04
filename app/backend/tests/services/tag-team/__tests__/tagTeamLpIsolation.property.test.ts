@@ -188,8 +188,6 @@ function simulate2v2LeaguePromotionCheck(
 
 // ─── Arbitraries ─────────────────────────────────────────────────────────────
 
-const TIERS = ['bronze', 'silver', 'gold', 'platinum', 'diamond', 'champion'] as const;
-
 const teamBattleRowArb: fc.Arbitrary<TeamBattleRow> = fc.record({
   id: fc.integer({ min: 1, max: 100000 }),
   stableId: fc.integer({ min: 1, max: 50000 }),

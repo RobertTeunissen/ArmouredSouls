@@ -16,7 +16,6 @@
 
 import {
   calculateGrandMeleeRewards,
-  GRAND_MELEE_BASE_MULTIPLIER,
   GRAND_MELEE_BASE_PRESTIGE,
   GRAND_MELEE_LP_SCALE,
 } from '../../../src/services/grand-melee/grandMeleeRewards';

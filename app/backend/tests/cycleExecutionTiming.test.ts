@@ -47,7 +47,7 @@ describe('Cycle Execution Timing', () => {
       expect(events[0].payload).toMatchObject({
         triggerType: 'manual',
       });
-      expect((events[0].payload as any).timestamp).toBeDefined();
+      expect((events[0].payload as Record<string, unknown>).timestamp).toBeDefined();
     });
 
     it('should log cycle start with scheduled trigger type', async () => {
@@ -116,9 +116,9 @@ describe('Cycle Execution Timing', () => {
       });
       
       expect(events).toHaveLength(3);
-      expect((events[0].payload as any).stepName).toBe('step1');
-      expect((events[1].payload as any).stepName).toBe('step2');
-      expect((events[2].payload as any).stepName).toBe('step3');
+      expect((events[0].payload as Record<string, unknown>).stepName).toBe('step1');
+      expect((events[1].payload as Record<string, unknown>).stepName).toBe('step2');
+      expect((events[2].payload as Record<string, unknown>).stepName).toBe('step3');
     });
 
     it('should handle empty summary object', async () => {
@@ -134,7 +134,7 @@ describe('Cycle Execution Timing', () => {
       });
       
       expect(events).toHaveLength(1);
-      expect((events[0].payload as any).summary).toEqual({});
+      expect((events[0].payload as Record<string, unknown>).summary).toEqual({});
     });
   });
 
@@ -156,7 +156,7 @@ describe('Cycle Execution Timing', () => {
       expect(events[0].payload).toMatchObject({
         totalDuration: totalDurationMs,
       });
-      expect((events[0].payload as any).timestamp).toBeDefined();
+      expect((events[0].payload as Record<string, unknown>).timestamp).toBeDefined();
     });
   });
 
@@ -234,7 +234,7 @@ describe('Cycle Execution Timing', () => {
       
       expect(events).toHaveLength(durations.length);
       events.forEach((event, index) => {
-        expect((event.payload as any).duration).toBe(durations[index]);
+        expect((event.payload as Record<string, unknown>).duration).toBe(durations[index]);
       });
     });
 
@@ -271,8 +271,8 @@ describe('Cycle Execution Timing', () => {
         },
       });
       
-      const sumOfSteps = stepEvents.reduce((sum, e) => sum + ((e.payload as any).duration as number), 0);
-      expect(sumOfSteps).toBe((completeEvent?.payload as any).totalDuration);
+      const sumOfSteps = stepEvents.reduce((sum, e) => sum + ((e.payload as Record<string, unknown>).duration as number), 0);
+      expect(sumOfSteps).toBe((completeEvent?.payload as Record<string, unknown>).totalDuration);
     });
   });
 
@@ -289,7 +289,7 @@ describe('Cycle Execution Timing', () => {
         },
       });
       
-      expect((event?.payload as any).triggerType).toBe('manual');
+      expect((event?.payload as Record<string, unknown>).triggerType).toBe('manual');
     });
 
     it('should record scheduled trigger type correctly', async () => {
@@ -304,7 +304,7 @@ describe('Cycle Execution Timing', () => {
         },
       });
       
-      expect((event?.payload as any).triggerType).toBe('scheduled');
+      expect((event?.payload as Record<string, unknown>).triggerType).toBe('scheduled');
     });
   });
 });

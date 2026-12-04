@@ -6,6 +6,7 @@
  */
 
 import prisma from '../src/lib/prisma';
+import type { Robot, User } from '../generated/prisma';
 import fc from 'fast-check';
 import { EventLogger } from '../src/services/common/eventLogger';
 import { EventType } from '../src/services/common/auditEventTypes';
@@ -63,11 +64,11 @@ async function logBattleCompleteEvents(
 }
 
 // Test data setup helpers
-const testUsers: Map<number, any> = new Map();
-const testRobots: Map<number, any> = new Map();
+const testUsers: Map<number, User> = new Map();
+const testRobots: Map<number, Robot> = new Map();
 const robotIdMapping: Map<number, number> = new Map(); // Maps test robot ID to actual DB robot ID
 
-async function ensureTestUser(userId: number) {
+async function ensureTestUser(userId: number): Promise<User> {
   if (!testUsers.has(userId)) {
     const user = await prisma.user.create({
       data: {
@@ -79,10 +80,10 @@ async function ensureTestUser(userId: number) {
     });
     testUsers.set(userId, user);
   }
-  return testUsers.get(userId);
+  return testUsers.get(userId)!;
 }
 
-async function ensureTestRobot(robotId: number, userId: number) {
+async function ensureTestRobot(robotId: number, userId: number): Promise<Robot> {
   if (!testRobots.has(robotId)) {
     // Ensure user exists first
     const user = await ensureTestUser(userId);
@@ -131,7 +132,7 @@ async function ensureTestRobot(robotId: number, userId: number) {
     testRobots.set(robotId, robot);
     robotIdMapping.set(robotId, robot.id); // Track the mapping
   }
-  return testRobots.get(robotId);
+  return testRobots.get(robotId)!;
 }
 
 describe('CycleSnapshotService Property-Based Tests', () => {
@@ -404,8 +405,8 @@ describe('CycleSnapshotService Property-Based Tests', () => {
             });
 
             for (const createdBattle of createdBattles) {
-              const p1 = (createdBattle as any).participants?.find((p: any) => p.team === 1);
-              const p2 = (createdBattle as any).participants?.find((p: any) => p.team === 2);
+              const p1 = createdBattle.participants.find((p) => p.team === 1);
+              const p2 = createdBattle.participants.find((p) => p.team === 2);
               const robot1Id = p1?.robotId;
               const robot2Id = p2?.robotId;
               const robot1DamageDealt = p1?.damageDealt || 0;
@@ -510,7 +511,6 @@ describe('CycleSnapshotService Property-Based Tests', () => {
             await prisma.battle.deleteMany({});
 
             // Log cycle start
-            const cycleStartTime = new Date();
             await eventLogger.logCycleStart(cycleNumber, 'manual');
 
             // Log step completions

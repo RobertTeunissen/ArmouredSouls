@@ -24,11 +24,25 @@ export function battleLogFixture(log: object): {
   };
 }
 
+/** A stored log event; only `type` is common to every mode. */
+export interface StoredBattleLogEvent {
+  type: string;
+  timestamp?: number;
+  [field: string]: unknown;
+}
+
+/** A stored battle log as tests read it; each mode adds its own top-level fields. */
+export interface StoredBattleLog {
+  events: StoredBattleLogEvent[];
+  isByeMatch?: boolean;
+  [field: string]: unknown;
+}
+
 /**
  * The log stored in a battle row or in the `data` passed to a mocked
  * `prisma.battle.create`; null when it has none. Sync, for assertions.
  */
-export function readBattleLogFixture(row: { battleLogZst?: Uint8Array | null }): Record<string, any> | null {
+export function readBattleLogFixture(row: { battleLogZst?: Uint8Array | null }): StoredBattleLog | null {
   if (!row.battleLogZst) return null;
-  return JSON.parse(zlib.zstdDecompressSync(row.battleLogZst).toString('utf8')) as Record<string, any>;
+  return JSON.parse(zlib.zstdDecompressSync(row.battleLogZst).toString('utf8')) as StoredBattleLog;
 }

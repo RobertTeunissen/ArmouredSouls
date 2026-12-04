@@ -10,6 +10,7 @@ import { errorHandler } from '../src/middleware/errorHandler';
 import { SENSITIVE_ROBOT_FIELDS } from '../src/services/robot/robotSanitizer';
 import { battleLogFixture } from './helpers/battleLogFixture';
 import { enterRobotStanding } from './helpers/standings';
+import type { User } from '../generated/prisma';
 
 dotenv.config();
 
@@ -24,8 +25,8 @@ app.use(errorHandler);
 describe('Stables API - GET /api/stables/:userId', () => {
   let testUserIds: number[] = [];
   let authToken: string;
-  let testUser: any;
-  let viewerUser: any;
+  let testUser: User;
+  let viewerUser: User;
   const testPassword = 'testpass123';
 
   beforeAll(async () => {
@@ -454,7 +455,7 @@ describe('Stables API - GET /api/stables/:userId', () => {
       // Only the normal robot should appear; Bye Robot is excluded by the route
       expect(response.body.robots).toHaveLength(1);
       expect(response.body.robots[0].name).toBe(`Normal Bot ${suffix}`);
-      const robotNames = response.body.robots.map((r: any) => r.name);
+      const robotNames = (response.body.robots as { name: string }[]).map((r) => r.name);
       expect(robotNames).not.toContain('Bye Robot');
     } finally {
       // Restore Bye Robot to its original owner

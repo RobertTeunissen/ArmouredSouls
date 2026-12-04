@@ -2,13 +2,14 @@ import request from 'supertest';
 import prisma from '../src/lib/prisma';
 import jwt from 'jsonwebtoken';
 import app from './testApp';
+import type { Robot, User } from '../generated/prisma';
 
 
 describe('Stance and Yield Threshold API Endpoints', () => {
   const testUserIds: number[] = [];
   const testRobotIds: number[] = [];
-  let testUser: any;
-  let testRobot: any;
+  let testUser: User;
+  let testRobot: Robot;
   let authToken: string;
 
   beforeAll(async () => {
@@ -79,11 +80,6 @@ describe('Stance and Yield Threshold API Endpoints', () => {
     testRobotIds.push(testRobot.id);
   });
 
-  afterEach(async () => {
-    // Reset for next test
-    testRobot = null;
-    testUser = null;
-  });
 
   describe('PATCH /api/robots/:id/stance', () => {
     it('should update robot stance to offensive', async () => {

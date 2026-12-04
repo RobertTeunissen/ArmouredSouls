@@ -1,5 +1,4 @@
 import * as fc from 'fast-check';
-import { Robot, Prisma } from '../generated/prisma';
 import prisma from '../src/lib/prisma';
 import {
   calculateTagTeamRewards,
@@ -10,82 +9,6 @@ import {
 
 // Test configuration
 const NUM_RUNS = 10;
-
-// Helper to create a test robot
-function createTestRobot(overrides: Partial<Robot> = {}): Robot {
-  return ({
-    id: Math.floor(Math.random() * 10000),
-    userId: 1,
-    name: `Test Robot ${Math.random()}`,
-    frameId: 1,
-    paintJob: null,
-    // Combat Systems
-    combatPower: new Prisma.Decimal(10),
-    targetingSystems: new Prisma.Decimal(10),
-    criticalSystems: new Prisma.Decimal(10),
-    penetration: new Prisma.Decimal(10),
-    weaponControl: new Prisma.Decimal(10),
-    attackSpeed: new Prisma.Decimal(10),
-    // Defensive Systems
-    armorPlating: new Prisma.Decimal(10),
-    shieldCapacity: new Prisma.Decimal(10),
-    evasionThrusters: new Prisma.Decimal(10),
-    damageDampeners: new Prisma.Decimal(10),
-    counterProtocols: new Prisma.Decimal(10),
-    // Chassis & Mobility
-    hullIntegrity: new Prisma.Decimal(10),
-    servoMotors: new Prisma.Decimal(10),
-    gyroStabilizers: new Prisma.Decimal(10),
-    hydraulicSystems: new Prisma.Decimal(10),
-    powerCore: new Prisma.Decimal(10),
-    // AI Processing
-    combatAlgorithms: new Prisma.Decimal(10),
-    threatAnalysis: new Prisma.Decimal(10),
-    adaptiveAI: new Prisma.Decimal(10),
-    logicCores: new Prisma.Decimal(10),
-    // Team Coordination
-    syncProtocols: new Prisma.Decimal(10),
-    supportSystems: new Prisma.Decimal(10),
-    formationTactics: new Prisma.Decimal(10),
-    // Combat State
-    currentHP: 100,
-    maxHP: 100,
-    currentShield: 20,
-    maxShield: 20,
-    damageTaken: 0,
-    // Performance
-    elo: 1000,
-    totalBattles: 0,
-    wins: 0,
-    draws: 0,
-    losses: 0,
-    damageDealtLifetime: 0,
-    damageTakenLifetime: 0,
-    kills: 0,
-    // League & Fame
-    fame: 0,
-    titles: null,
-    // Tag Team Statistics
-    // League Battle Statistics
-    // KOTH Statistics
-    // Economic
-    repairQuoteCredits: 0,
-    battleReadiness: 100,
-    lifetimeRepairCreditsPaid: 0,
-    // Configuration
-    yieldThreshold: 10,
-    loadoutType: 'single',
-    stance: 'balanced',
-    // Equipment
-    mainWeaponId: null,
-    offhandWeaponId: null,
-    imageUrl: null,
-    // Timestamps
-    createdAt: new Date(),
-    updatedAt: new Date(),
-    ...overrides,
-  }) as Robot;
-}
 
 describe('Bye-Team Battles - Property Tests', () => {
   afterAll(async () => {

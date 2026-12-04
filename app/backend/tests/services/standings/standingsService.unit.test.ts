@@ -103,7 +103,7 @@ describe('getOrCreateStanding', () => {
     const existing = makeStanding();
     givenStanding(existing);
 
-    const result = await getOrCreateStanding('robot', 1, 'league_1v1' as any);
+    const result = await getOrCreateStanding('robot', 1, 'league_1v1');
 
     expect(result).toBe(existing);
     expect(mockTransaction).toHaveBeenCalledTimes(1);
@@ -116,7 +116,7 @@ describe('getOrCreateStanding', () => {
     const created = makeStanding({ entityId: 42, mode: 'koth', leagueInstanceId: 'bronze_3', leaguePoints: 0 });
     mockEnsureStanding.mockResolvedValue({ standing: created, created: true });
 
-    const result = await getOrCreateStanding('robot', 42, 'koth' as any);
+    const result = await getOrCreateStanding('robot', 42, 'koth');
 
     expect(result).toEqual(created);
     expect(mockEnsureStanding).toHaveBeenCalledWith(mockPrismaClient, 'robot', 42, 'koth');
@@ -135,7 +135,7 @@ describe('getOrCreateStanding', () => {
     const existing = makeStanding({ entityType: 'team', entityId: 7, mode: 'tag_team' });
     givenStanding(existing);
 
-    await getOrCreateStanding('team', 7, 'tag_team' as any, tx as any);
+    await getOrCreateStanding('team', 7, 'tag_team', tx as never);
 
     expect(mockTransaction).not.toHaveBeenCalled();
     expect(mockEnsureStanding).toHaveBeenCalledWith(tx, 'team', 7, 'tag_team');
@@ -146,7 +146,7 @@ describe('getOrCreateStanding', () => {
     const created = makeStanding({ mode: 'tournament_1v1', leaguePoints: 0 });
     mockStandingCreate.mockResolvedValue(created);
 
-    const result = await getOrCreateStanding('robot', 1, 'tournament_1v1' as any);
+    const result = await getOrCreateStanding('robot', 1, 'tournament_1v1');
 
     expect(result).toBe(created);
     expect(mockEnsureStanding).not.toHaveBeenCalled();
@@ -172,7 +172,7 @@ describe('recordBattleResult', () => {
     const result = await standingsService.recordBattleResult({
       entityType: 'robot',
       entityId: 1,
-      mode: 'league_1v1' as any,
+      mode: 'league_1v1',
       outcome: 'win',
       lpDelta: 10,
     });
@@ -199,7 +199,7 @@ describe('recordBattleResult', () => {
     await standingsService.recordBattleResult({
       entityType: 'robot',
       entityId: 1,
-      mode: 'league_1v1' as any,
+      mode: 'league_1v1',
       outcome: 'win',
       lpDelta: 10,
     });
@@ -222,7 +222,7 @@ describe('recordBattleResult', () => {
     await standingsService.recordBattleResult({
       entityType: 'robot',
       entityId: 1,
-      mode: 'league_1v1' as any,
+      mode: 'league_1v1',
       outcome: 'loss',
       lpDelta: -8,
     });
@@ -247,7 +247,7 @@ describe('recordBattleResult', () => {
     await standingsService.recordBattleResult({
       entityType: 'robot',
       entityId: 1,
-      mode: 'league_1v1' as any,
+      mode: 'league_1v1',
       outcome: 'loss',
       lpDelta: -20,
     });
@@ -269,7 +269,7 @@ describe('recordBattleResult', () => {
     await standingsService.recordBattleResult({
       entityType: 'robot',
       entityId: 1,
-      mode: 'league_1v1' as any,
+      mode: 'league_1v1',
       outcome: 'draw',
       lpDelta: 2,
     });
@@ -294,7 +294,7 @@ describe('recordBattleResult', () => {
     await standingsService.recordBattleResult({
       entityType: 'team',
       entityId: 7,
-      mode: 'league_2v2' as any,
+      mode: 'league_2v2',
       outcome: 'win',
       lpDelta: 15,
     });
@@ -552,7 +552,7 @@ describe('getStandings', () => {
     mockStandingFindMany.mockResolvedValue(standings);
     mockStandingCount.mockResolvedValue(2);
 
-    const result = await standingsService.getStandings('league_1v1' as any);
+    const result = await standingsService.getStandings('league_1v1');
 
     expect(result.standings).toHaveLength(2);
     expect(result.pagination).toEqual({
@@ -567,7 +567,7 @@ describe('getStandings', () => {
     mockStandingFindMany.mockResolvedValue([]);
     mockStandingCount.mockResolvedValue(0);
 
-    await standingsService.getStandings('koth' as any, {
+    await standingsService.getStandings('koth', {
       tier: 'gold',
       leagueInstanceId: 'gold_1',
       page: 2,

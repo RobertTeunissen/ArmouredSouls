@@ -21,21 +21,23 @@ import * as robotCalculations from '../../src/utils/robotCalculations';
 import { calculateCombatEffectiveStat } from '../../src/shared/utils/robotStats';
 import { readBattleLogFixture } from '../helpers/battleLogFixture';
 import { PRESTIGE_BY_LEAGUE } from '../../src/utils/battleMath';
+import type { Robot, TeamBattle, User, Weapon } from '../../generated/prisma';
 
 describe('Tag Team Complete Cycle Integration Test', () => {
   let testUserIds: number[] = [];
   let testRobotIds: number[] = [];
   let testTeamIds: number[] = [];
-  let weapon: any;
+  let weapon: Weapon;
 
   beforeAll(async () => {
     await prisma.$connect();
 
     // Get a weapon for robots
-    weapon = await prisma.weapon.findFirst();
-    if (!weapon) {
+    const found = await prisma.weapon.findFirst();
+    if (!found) {
       throw new Error('No weapons found. Run seed first.');
     }
+    weapon = found;
   });
 
   afterEach(async () => {
@@ -109,9 +111,9 @@ describe('Tag Team Complete Cycle Integration Test', () => {
    * test hit its `if (!battle) return` early exit on every run and asserted nothing at all.
    */
   async function createTagTeamCohort(stableCount: number, loadoutType: string = 'single') {
-    const users: any[] = [];
-    const robots: any[] = [];
-    const teams: any[] = [];
+    const users: User[] = [];
+    const robots: Robot[] = [];
+    const teams: TeamBattle[] = [];
 
     for (let i = 0; i < stableCount; i++) {
       const user = await prisma.user.create({
@@ -166,9 +168,9 @@ describe('Tag Team Complete Cycle Integration Test', () => {
     // Step 1: Create teams
     console.log('[Test] Step 1: Creating tag teams...');
     
-    const testUsers: any[] = [];
-    const testRobots: any[] = [];
-    const testTeams: any[] = [];
+    const testUsers: User[] = [];
+    const testRobots: Robot[] = [];
+    const testTeams: TeamBattle[] = [];
 
     // Create 4 test users (stables)
     for (let i = 0; i < 4; i++) {
@@ -389,15 +391,15 @@ describe('Tag Team Complete Cycle Integration Test', () => {
     expect(readBattleLogFixture(battle!)).not.toBeNull();
     
     // Verify battle log structure
-    const battleLog = readBattleLogFixture(battle!) as any;
+    const battleLog = readBattleLogFixture(battle!)!;
     expect(battleLog.tagTeamBattle).toBe(true);
     expect(battleLog.events).toBeDefined();
     expect(Array.isArray(battleLog.events)).toBe(true);
 
     // Check for tag events if any tag-outs occurred (check battleLog JSON for tag-out times)
     if (battleLog.team1TagOutTime || battleLog.team2TagOutTime) {
-      const tagOutEvents = battleLog.events.filter((e: any) => e.type === 'tag_out');
-      const tagInEvents = battleLog.events.filter((e: any) => e.type === 'tag_in');
+      const tagOutEvents = battleLog.events.filter((e) => e.type === 'tag_out');
+      const tagInEvents = battleLog.events.filter((e) => e.type === 'tag_in');
       
       expect(tagOutEvents.length).toBeGreaterThan(0);
       expect(tagInEvents.length).toBeGreaterThan(0);
@@ -424,7 +426,7 @@ describe('Tag Team Complete Cycle Integration Test', () => {
         const stored = robots.find((r: { id: number }) => r.id === prepared.id);
         // Dual Wield attack speed: (base + main + offhand bonus) × 1.30, no tuning allocated
         expect(Number(prepared.attackSpeed)).toBe(
-          calculateCombatEffectiveStat(Number(stored.attackSpeed), 2 * Number(weapon.attackSpeedBonus), 0.30),
+          calculateCombatEffectiveStat(Number(stored!.attackSpeed), 2 * Number(weapon.attackSpeedBonus), 0.30),
         );
       }
     } finally {

@@ -106,8 +106,6 @@ function isRobotLockedForTagTeam(
 
 // ─── Generators ──────────────────────────────────────────────────────────────
 
-const subscriptionTypeArb = fc.constantFrom<SubscriptionType>('tag_team', 'league_2v2', 'tournament_2v2');
-
 const subscriptionSetArb = fc.subarray<SubscriptionType>(
   ['tag_team', 'league_2v2', 'tournament_2v2'],
   { minLength: 0, maxLength: 3 }

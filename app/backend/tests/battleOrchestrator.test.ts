@@ -1,4 +1,4 @@
-import { MatchType } from '../generated/prisma';
+import { MatchType, type User, type Weapon } from '../generated/prisma';
 import prisma from '../src/lib/prisma';
 import logger from '../src/config/logger';
 import {
@@ -62,12 +62,9 @@ const BYE_ROBOT_ID = -1;
 
 describe('Battle Orchestrator', () => {
   const testUserIds: number[] = [];
-  const testRobotIds: number[] = [];
   const testWeaponIds: number[] = [];
-  const testWeaponInvIds: number[] = [];
-  const testBattleIds: number[] = [];
-  let testUser: any;
-  let practiceSword: any;
+  let testUser: User;
+  let practiceSword: Weapon;
 
   async function createOpponentUser(): Promise<{ id: number }> {
     return prisma.user.create({
@@ -665,7 +662,7 @@ describe('Battle Orchestrator', () => {
 
       expect(auditEvents).toHaveLength(2);
       auditEvents.forEach((event) => {
-        const payload = event.payload as any;
+        const payload = event.payload as Record<string, unknown>;
         expect(payload.streamingRevenue).toBeDefined();
         expect(payload.streamingRevenue).toBeGreaterThan(0);
       });

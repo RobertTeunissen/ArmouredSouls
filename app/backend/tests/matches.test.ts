@@ -9,6 +9,7 @@ import { createTestUser, createTestRobot, deleteTestUser } from './testHelpers';
 import { errorHandler } from '../src/middleware/errorHandler';
 import { getConfig } from '../src/config/env';
 import type { Server } from 'node:http';
+import type { User } from '../generated/prisma';
 
 dotenv.config();
 
@@ -29,7 +30,7 @@ let server: Server;
 
 describe('Matches Routes', () => {
   const testUserIds: number[] = [];
-  let testUser: any;
+  let testUser: User;
   let authToken: string;
   let testRobotId: number | undefined;
 

@@ -26,10 +26,9 @@ function v2StreamingRevenue(battles: number, fame: number, level: number): numbe
 
 // Helper function to create a minimal test robot
 async function createTestRobot(
-  userId: number, 
-  battles: number, 
+  userId: number,
+  battles: number,
   fame: number,
-  tagTeamBattles: number = 0
 ) {
   return await prisma.robot.create({
     data: {
@@ -220,7 +219,6 @@ describe('Property 21: Facility Advisor Provides Streaming Studio ROI', () => {
               testUserId,
               battlesPerRobot,
               famePerRobot,
-              0
             );
             robots.push(robot);
           }
@@ -354,7 +352,7 @@ describe('Property 21: Facility Advisor Provides Streaming Studio ROI', () => {
           });
 
           // Create at least one robot with some activity
-          await createTestRobot(testUserId, 100, 1000, 0);
+          await createTestRobot(testUserId, 100, 1000);
 
           // Create Streaming Studio facility at current level (if > 0)
           if (currentLevel > 0) {
@@ -412,7 +410,7 @@ describe('Property 21: Facility Advisor Provides Streaming Studio ROI', () => {
           });
 
           // Create robot with specified stats
-          await createTestRobot(testUserId, battles, fame, 0);
+          await createTestRobot(testUserId, battles, fame);
 
           // Create Streaming Studio facility at current level (if > 0)
           if (currentLevel > 0) {
@@ -477,7 +475,7 @@ describe('Property 21: Facility Advisor Provides Streaming Studio ROI', () => {
     });
 
     // Create robot with some activity
-    await createTestRobot(testUserId, 1000, 5000, 0);
+    await createTestRobot(testUserId, 1000, 5000);
 
     // Create Streaming Studio at max level (10)
     await prisma.facility.create({
@@ -524,7 +522,7 @@ describe('Property 21: Facility Advisor Provides Streaming Studio ROI', () => {
           });
 
           // Create robot with specified stats
-          await createTestRobot(testUserId, battles, fame, 0);
+          await createTestRobot(testUserId, battles, fame);
 
           // Create Streaming Studio facility at current level (if > 0)
           if (currentLevel > 0) {

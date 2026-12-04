@@ -5,7 +5,7 @@
  */
 
 import prisma from '../src/lib/prisma';
-import { processBattle } from '../src/services/league/leagueBattleOrchestrator';
+import { processBattle, type ScheduledLeagueMatchData } from '../src/services/league/leagueBattleOrchestrator';
 import { EventType } from '../src/services/common/auditEventTypes';
 import { useFinancialCaptureTestEnvironment } from './financialCaptureTestHelper';
 
@@ -15,7 +15,7 @@ describe('Battle Event Logging Integration', () => {
   const testUserIds: number[] = [];
   const testRobotIds: number[] = [];
   const testMatchIds: number[] = [];
-  let scheduledMatch: any;
+  let scheduledMatch: ScheduledLeagueMatchData;
 
   beforeAll(async () => {
     await prisma.$connect();
@@ -116,7 +116,7 @@ describe('Battle Event Logging Integration', () => {
       id: matchRow.id,
       robot1Id: testRobot1.id,
       robot2Id: testRobot2.id,
-      leagueType: matchRow.leagueType,
+      leagueType: matchRow.leagueType ?? 'bronze',
       scheduledFor: matchRow.scheduledFor,
       status: matchRow.status,
       battleId: matchRow.battleId,
@@ -164,7 +164,7 @@ describe('Battle Event Logging Integration', () => {
 
     // Both events should reference the same battle
     events.forEach(event => {
-      const payload = event.payload as any;
+      const payload = event.payload as Record<string, unknown>;
       expect(payload.battleType).toBeDefined();
       expect(payload.result).toBeDefined(); // 'win', 'loss', or 'draw'
       expect(payload.opponentId).toBeDefined();

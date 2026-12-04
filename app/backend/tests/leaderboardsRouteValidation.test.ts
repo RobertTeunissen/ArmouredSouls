@@ -7,7 +7,6 @@
 import { z } from 'zod';
 import { Request, Response } from 'express';
 import { validateRequest } from '../src/middleware/schemaValidator';
-import { AppError } from '../src/errors/AppError';
 
 // Recreate leaderboard schemas.
 // Spec #46 R5 removed `league` and `minBattles` from fame, and `minRobots`

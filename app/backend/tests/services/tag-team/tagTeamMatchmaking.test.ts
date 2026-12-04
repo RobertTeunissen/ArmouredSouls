@@ -21,9 +21,9 @@ const mockSchedule = jest.fn().mockImplementation(() => ({
 jest.mock('node-cron', () => ({
   __esModule: true,
   default: {
-    schedule: (...args: any[]) => mockSchedule(...args),
+    schedule: (...args: unknown[]) => mockSchedule(...args),
   },
-  schedule: (...args: any[]) => mockSchedule(...args),
+  schedule: (...args: unknown[]) => mockSchedule(...args),
 }));
 
 const mockLogger = {
@@ -191,7 +191,7 @@ const defaultConfig: SchedulerConfig = {
  */
 function getRegisteredHandler(jobName: string): (() => void) | undefined {
   const call = mockSchedule.mock.calls.find(
-    (c: any[]) => c[2]?.name === jobName
+    (c) => (c[2] as { name?: string } | undefined)?.name === jobName
   );
   return call?.[1];
 }

@@ -3,7 +3,6 @@
  * Cleans up any remaining test data
  */
 
-import prisma from '../src/lib/prisma';
 
 
 export default async function globalTeardown() {

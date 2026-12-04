@@ -481,7 +481,7 @@ describe('Team Battle Race Condition Stress Test', () => {
       expect(placed).toBe(teams.length);
 
       // Concurrently: run matchmaking AND remove subscription from team[0]'s first robot
-      const [matchResult, _unsubResult] = await Promise.all([
+      await Promise.all([
         runTeamBattleMatchmaking(2)
           .then(count => ({ success: true as const, count }))
           .catch(err => ({ success: false as const, error: err })),
@@ -597,7 +597,7 @@ describe('Team Battle Race Condition Stress Test', () => {
 
       // Register in batches of 5 to avoid transaction timeout from connection pool exhaustion
       const batchSize = 5;
-      const allResults: { success: boolean; team?: any; error?: any }[] = [];
+      const allResults: { success: boolean; team?: { id: number }; error?: unknown }[] = [];
 
       for (let batch = 0; batch < stables.length; batch += batchSize) {
         const batchStables = stables.slice(batch, batch + batchSize);
@@ -617,7 +617,7 @@ describe('Team Battle Race Condition Stress Test', () => {
 
       // Track for cleanup
       for (const s of successes) {
-        if (s.success) cleanupTeamIds.push(s.team.id);
+        if (s.success && s.team) cleanupTeamIds.push(s.team.id);
       }
 
       // All 10 should succeed — unique robots means no advisory lock contention
@@ -645,7 +645,7 @@ describe('Team Battle Race Condition Stress Test', () => {
 
       // 2. Each team has exactly 2 members
       const createdTeamIds = successes
-        .filter((r): r is { success: true; team: any } => r.success)
+        .filter((r): r is { success: true; team: { id: number } } => r.success)
         .map(r => r.team.id);
 
       for (const teamId of createdTeamIds) {
@@ -684,7 +684,7 @@ describe('Team Battle Race Condition Stress Test', () => {
       //   - Disband succeeds, register succeeds (robots freed before register checks)
       //   - Both fail due to transaction timeout (acceptable under contention)
       //   - Register fails with a subscription error
-      const [disbandResult, registerResult] = await Promise.all([
+      const [, registerResult] = await Promise.all([
         disbandTeam(team.id, userId)
           .then(() => ({ success: true as const }))
           .catch(err => ({ success: false as const, error: err })),

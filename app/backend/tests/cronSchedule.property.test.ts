@@ -1,3 +1,4 @@
+import type { JobContext } from '../src/services/notifications/integration';
 import * as fc from 'fast-check';
 import {
   runJob,
@@ -19,9 +20,9 @@ const mockSchedule = jest.fn().mockImplementation(() => ({
 jest.mock('node-cron', () => ({
   __esModule: true,
   default: {
-    schedule: (...args: any[]) => mockSchedule(...args),
+    schedule: (...args: unknown[]) => mockSchedule(...args),
   },
-  schedule: (...args: any[]) => mockSchedule(...args),
+  schedule: (...args: unknown[]) => mockSchedule(...args),
 }));
 
 // Mock logger to capture structured log entries
@@ -393,9 +394,9 @@ describe('Property 3: Execution Logging Completeness', () => {
 
         // Execute each handler in the subset via runJob
         for (const handlerName of handlers) {
-          await runJob(handlerName as any, async () => {
+          await runJob(handlerName as never, async () => {
             // Simulate a handler that completes successfully
-            return { jobName: handlerName } as any;
+            return { jobName: handlerName } as JobContext;
           });
         }
 

@@ -6,7 +6,6 @@ import {
   calculateTeamBattleELOChanges,
   calculateTeamBattleLPDelta,
   getByeTeamELO,
-  RobotCreditAllocation,
   TEAM_BATTLE_LP_WIN,
   TEAM_BATTLE_LP_LOSS,
   TEAM_BATTLE_LP_DRAW,

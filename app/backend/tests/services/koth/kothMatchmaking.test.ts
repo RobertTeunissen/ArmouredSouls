@@ -150,7 +150,6 @@ jest.mock('../../../src/services/notifications/integration', () => ({
 // ── Import under test ────────────────────────────────────────────────
 
 import * as scheduler from '../../../src/services/cycle/cycleScheduler';
-import * as kothService from '../../../src/services/koth/kothMatchmakingService';
 
 // ── Tests ────────────────────────────────────────────────────────────
 

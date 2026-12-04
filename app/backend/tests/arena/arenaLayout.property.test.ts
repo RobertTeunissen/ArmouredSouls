@@ -1,7 +1,6 @@
 import * as fc from 'fast-check';
 import {
   calculateSpawnPositions,
-  calculateArenaRadius,
   clampToArena,
   createArena,
 } from '../../src/services/arena/arenaLayout';

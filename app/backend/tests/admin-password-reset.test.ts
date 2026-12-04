@@ -454,37 +454,6 @@ describe('GET /api/admin/users/search', () => {
 
 import * as fc from 'fast-check';
 
-// ---------------------------------------------------------------------------
-// Generators
-// ---------------------------------------------------------------------------
-
-/**
- * Generates valid passwords (8–128 chars) that satisfy the character class
- * requirements: at least one uppercase letter, one lowercase letter, and one
- * digit.
- */
-function validPasswordArb(): fc.Arbitrary<string> {
-  const upper = fc.constantFrom(...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split(''));
-  const lower = fc.constantFrom(...'abcdefghijklmnopqrstuvwxyz'.split(''));
-  const digit = fc.constantFrom(...'0123456789'.split(''));
-  const anyChar = fc.oneof(upper, lower, digit, fc.constantFrom('!', '@', '#', '_', '-', '.'));
-
-  return fc
-    .tuple(
-      upper,
-      lower,
-      digit,
-      fc.array(anyChar, { minLength: 5, maxLength: 125 }),
-    )
-    .map(([u, l, d, rest]) => {
-      const chars = [u, l, d, ...rest];
-      for (let i = chars.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [chars[i], chars[j]] = [chars[j], chars[i]];
-      }
-      return chars.join('');
-    });
-}
 
 // ---------------------------------------------------------------------------
 // Property-Based Test Suite

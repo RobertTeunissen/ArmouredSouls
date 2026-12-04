@@ -10,7 +10,6 @@
 import { z } from 'zod';
 import { Request, Response } from 'express';
 import { validateRequest } from '../src/middleware/schemaValidator';
-import { AppError } from '../src/errors/AppError';
 
 // Recreate the finances route schemas
 const roiCalculatorBodySchema = z.object({

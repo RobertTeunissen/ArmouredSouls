@@ -13,6 +13,7 @@ import jwt from 'jsonwebtoken';
 import prisma from '../src/lib/prisma';
 import onboardingRoutes from '../src/routes/onboarding';
 import { errorHandler } from '../src/middleware/errorHandler';
+import type { User } from '../generated/prisma';
 
 const app = express();
 app.use(cors());
@@ -49,7 +50,7 @@ async function createTestUser(username: string) {
 }
 
 describe('Onboarding API Integration Tests', () => {
-  let testUser: any;
+  let testUser: User;
   let testToken: string;
 
   beforeEach(async () => {
@@ -460,7 +461,7 @@ describe('Onboarding API Integration Tests', () => {
   describe('POST /api/onboarding/reset-account', () => {
     it('should reset account when no blockers exist', async () => {
       // Create some data to reset
-      const robot = await prisma.robot.create({
+      await prisma.robot.create({
         data: {
           userId: testUser.id,
           name: 'Test Robot',

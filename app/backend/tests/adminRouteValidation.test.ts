@@ -9,7 +9,7 @@
  */
 
 import { z } from 'zod';
-import { Request, Response, NextFunction } from 'express';
+import { Request, Response } from 'express';
 import { validateRequest } from '../src/middleware/schemaValidator';
 import { AppError } from '../src/errors/AppError';
 import { paginationQuery, positiveIntParam } from '../src/utils/securityValidation';

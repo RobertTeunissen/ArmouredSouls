@@ -15,6 +15,7 @@ import facilityRoutes from '../src/routes/facility';
 import { createTestUser, deleteTestUser } from './testHelpers';
 import { errorHandler } from '../src/middleware/errorHandler';
 import { useFinancialCaptureTestEnvironment } from './financialCaptureTestHelper';
+import type { User } from '../generated/prisma';
 
 useFinancialCaptureTestEnvironment();
 
@@ -33,7 +34,7 @@ app.use('/api/facility', facilityRoutes);
 app.use(errorHandler);
 
 describe('Streaming Studio Prestige Validation', () => {
-  let testUser: any;
+  let testUser: User;
   let authToken: string;
 
   beforeAll(async () => {

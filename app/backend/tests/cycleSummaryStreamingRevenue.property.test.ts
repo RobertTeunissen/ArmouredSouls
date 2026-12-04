@@ -109,10 +109,6 @@ describe('Property 16: Cycle Summary Includes Total Streaming Revenue', () => {
   });
 
   afterEach(async () => {
-    // Get current cycle number for clearing cache
-    const metadata = await prisma.cycleMetadata.findUnique({ where: { id: 1 } });
-    const cycleNumber = metadata?.totalCycles || 0;
-
     // Cleanup - delete in correct order to avoid foreign key constraints
     await prisma.battleParticipant.deleteMany({
       where: {

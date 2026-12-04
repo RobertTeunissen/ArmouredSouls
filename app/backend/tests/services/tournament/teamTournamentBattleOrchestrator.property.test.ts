@@ -51,7 +51,6 @@ jest.mock('../../../src/config/logger', () => ({
 import * as fc from 'fast-check';
 import {
   resolveDraw,
-  DrawResolution,
 } from '../../../src/services/tournament/teamTournamentBattleOrchestrator';
 import { calculateTeamTournamentPrestige } from '../../../src/services/tournament/teamTournamentRewards';
 import { decideTeamTournamentEntry } from '../../../src/services/tournament/teamTournamentEntry';
@@ -578,7 +577,7 @@ describe('Feature: team-battle-tournaments, Property 18: Tournament battles do n
           round: fc.integer({ min: 1, max: 6 }),
           teamSize: fc.constantFrom(2, 3) as fc.Arbitrary<2 | 3>,
         }),
-        ({ participants, round, teamSize }) => {
+        ({ participants, round }) => {
           const maxRounds = Math.max(1, Math.ceil(Math.log2(participants)));
           const currentRound = Math.min(round, maxRounds);
 

@@ -1,5 +1,5 @@
 import request from 'supertest';
-import { Prisma } from '../generated/prisma';
+import { Prisma, type Robot, type User } from '../generated/prisma';
 import prisma from '../src/lib/prisma';
 import jwt from 'jsonwebtoken';
 import app from './testApp';
@@ -9,8 +9,8 @@ useFinancialCaptureTestEnvironment();
 
 
 describe('Training Academy Cap Enforcement', () => {
-  let testUser: any;
-  let testRobot: any;
+  let testUser: User;
+  let testRobot: Robot;
   let authToken: string;
 
   // Helper to upgrade a single attribute by 1 level

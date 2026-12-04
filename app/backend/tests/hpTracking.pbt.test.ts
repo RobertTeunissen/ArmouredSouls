@@ -9,7 +9,7 @@
  */
 
 import * as fc from 'fast-check';
-import { simulateBattle, RobotWithWeapons, CombatEvent } from '../src/services/battle/combatSimulator';
+import { simulateBattle, RobotWithWeapons } from '../src/services/battle/combatSimulator';
 import { Prisma } from '../generated/prisma';
 
 // ─── Mock Factories ─────────────────────────────────────────────────
@@ -513,10 +513,6 @@ describe('Property 4: Final event HP matches combat result', () => {
           // Find the last event with robotHP data
           const eventsWithHP = result.events.filter(e => e.robotHP);
           if (eventsWithHP.length === 0) return true;
-
-          const lastEvent = eventsWithHP[eventsWithHP.length - 1];
-          const finalMapHP1 = lastEvent.robotHP![name1];
-          const finalMapHP2 = lastEvent.robotHP![name2];
 
           // The final HP in the map should match the result
           // Note: There might be slight timing differences, so we allow some tolerance

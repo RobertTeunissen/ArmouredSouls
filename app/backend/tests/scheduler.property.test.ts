@@ -20,9 +20,9 @@ const mockSchedule = jest.fn().mockImplementation(() => ({
 jest.mock('node-cron', () => ({
   __esModule: true,
   default: {
-    schedule: (...args: any[]) => mockSchedule(...args),
+    schedule: (...args: unknown[]) => mockSchedule(...args),
   },
-  schedule: (...args: any[]) => mockSchedule(...args),
+  schedule: (...args: unknown[]) => mockSchedule(...args),
 }));
 
 // Mock logger to capture log output.
@@ -259,7 +259,7 @@ describe('Scheduler Property Tests', () => {
             const calls = mockSchedule.mock.calls;
             expect(calls.length).toBe(10);
 
-            const registeredSchedules = calls.map((c: any[]) => c[0]);
+            const registeredSchedules = calls.map((c) => c[0]);
             expect(registeredSchedules).toContain(league);
             expect(registeredSchedules).toContain(tournament);
             expect(registeredSchedules).toContain(tagTeam);

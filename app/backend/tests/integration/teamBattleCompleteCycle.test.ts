@@ -19,7 +19,7 @@
  */
 
 import prisma from '../../src/lib/prisma';
-import { MatchType } from '../../generated/prisma';
+import { MatchType, type Robot, type TeamBattle, type User, type Weapon } from '../../generated/prisma';
 import { registerTeam } from '../../src/services/team-battle/teamBattleService';
 import { runTeamBattleMatchmaking } from '../../src/services/team-battle/teamBattleMatchmakingService';
 import { executeScheduledTeamBattles } from '../../src/services/team-battle/teamBattleOrchestrator';
@@ -35,16 +35,17 @@ describe('Team Battle Complete Cycle Integration Test', () => {
   let testRobotIds: number[] = [];
   let testTeamIds: number[] = [];
   let testSubscriptionIds: number[] = [];
-  let weapon: any;
+  let weapon: Weapon;
 
   beforeAll(async () => {
     await prisma.$connect();
 
     // Get a weapon for robots
-    weapon = await prisma.weapon.findFirst();
-    if (!weapon) {
+    const found = await prisma.weapon.findFirst();
+    if (!found) {
       throw new Error('No weapons found. Run seed first.');
     }
+    weapon = found;
   });
 
   afterEach(async () => {
@@ -139,7 +140,7 @@ describe('Team Battle Complete Cycle Integration Test', () => {
     robotCount: number,
     eventType: string,
     eloBase: number = 1000,
-  ): Promise<{ user: any; robots: any[] }> {
+  ): Promise<{ user: User; robots: Robot[] }> {
     const user = await prisma.user.create({
       data: {
         username: `tb_cycle_user_${stableIndex}_${Date.now()}`,
@@ -150,7 +151,7 @@ describe('Team Battle Complete Cycle Integration Test', () => {
     });
     testUserIds.push(user.id);
 
-    const robots: any[] = [];
+    const robots: Robot[] = [];
     for (let j = 0; j < robotCount; j++) {
       const weaponInv = await prisma.weaponInventory.create({
         data: {
@@ -195,7 +196,7 @@ describe('Team Battle Complete Cycle Integration Test', () => {
     // ─── Step 1: Create stables with robots and subscriptions ─────────────────
     console.log('[Test] Step 1: Creating stables with robots and subscriptions...');
 
-    const stables: { user: any; robots: any[] }[] = [];
+    const stables: { user: User; robots: Robot[] }[] = [];
     // Create 4 stables, each with 2 robots subscribed to league_2v2
     for (let i = 0; i < 4; i++) {
       const stable = await createStableWithRobots(i, 2, 'league_2v2', 1000);
@@ -207,7 +208,7 @@ describe('Team Battle Complete Cycle Integration Test', () => {
     // ─── Step 2: Register teams ──────────────────────────────────────────────
     console.log('[Test] Step 2: Registering 2v2 teams...');
 
-    const teams: any[] = [];
+    const teams: TeamBattle[] = [];
     for (let i = 0; i < stables.length; i++) {
       const { user, robots } = stables[i];
       const team = await registerTeam(
@@ -228,7 +229,7 @@ describe('Team Battle Complete Cycle Integration Test', () => {
 
     // Verify teams are in correct state
     for (const team of teams) {
-      expect(team.members.length).toBe(2);
+      expect(await prisma.teamBattleMember.count({ where: { teamId: team.id } })).toBe(2);
     }
 
     // ─── Step 3: Run matchmaking ─────────────────────────────────────────────
@@ -400,7 +401,7 @@ describe('Team Battle Complete Cycle Integration Test', () => {
     // ─── Step 1: Create stables with 3 robots each ───────────────────────────
     console.log('[Test] Step 1: Creating stables with 3 robots for 3v3...');
 
-    const stables: { user: any; robots: any[] }[] = [];
+    const stables: { user: User; robots: Robot[] }[] = [];
     for (let i = 0; i < 4; i++) {
       const stable = await createStableWithRobots(i + 10, 3, 'league_3v3', 1100);
       stables.push(stable);
@@ -411,7 +412,7 @@ describe('Team Battle Complete Cycle Integration Test', () => {
     // ─── Step 2: Register 3v3 teams ──────────────────────────────────────────
     console.log('[Test] Step 2: Registering 3v3 teams...');
 
-    const teams: any[] = [];
+    const teams: TeamBattle[] = [];
     for (let i = 0; i < stables.length; i++) {
       const { user, robots } = stables[i];
       const team = await registerTeam(
@@ -533,7 +534,7 @@ describe('Team Battle Complete Cycle Integration Test', () => {
     console.log('[Test] Setting up stables for combined 2v2 + 3v3 cycle...');
 
     // 4 stables with 3 robots each, subscribed to both league_2v2 and league_3v3
-    const stables: { user: any; robots: any[] }[] = [];
+    const stables: { user: User; robots: Robot[] }[] = [];
     for (let i = 0; i < 4; i++) {
       const user = await prisma.user.create({
         data: {
@@ -545,7 +546,7 @@ describe('Team Battle Complete Cycle Integration Test', () => {
       });
       testUserIds.push(user.id);
 
-      const robots: any[] = [];
+      const robots: Robot[] = [];
       for (let j = 0; j < 3; j++) {
         const weaponInv = await prisma.weaponInventory.create({
           data: {
@@ -588,7 +589,7 @@ describe('Team Battle Complete Cycle Integration Test', () => {
     }
 
     // Register 2v2 teams (first 2 robots from each stable)
-    const teams2v2: any[] = [];
+    const teams2v2: TeamBattle[] = [];
     for (let i = 0; i < stables.length; i++) {
       const { user, robots } = stables[i];
       const team = await registerTeam(
@@ -603,7 +604,7 @@ describe('Team Battle Complete Cycle Integration Test', () => {
     }
 
     // Register 3v3 teams (all 3 robots from each stable)
-    const teams3v3: any[] = [];
+    const teams3v3: TeamBattle[] = [];
     for (let i = 0; i < stables.length; i++) {
       const { user, robots } = stables[i];
       const team = await registerTeam(

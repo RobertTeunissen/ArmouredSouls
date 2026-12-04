@@ -39,6 +39,7 @@ async function repairCreditsCharged(robotIds: number[]): Promise<number> {
 import { executeScheduledTagTeamBattles } from '../../src/services/tag-team/tagTeamBattleOrchestrator';
 import { repairRobotsForEvent } from '../../src/services/economy/repairService';
 import { useFinancialCaptureTestEnvironment } from '../financialCaptureTestHelper';
+import type { Robot, User, Weapon } from '../../generated/prisma';
 
 useFinancialCaptureTestEnvironment();
 
@@ -46,7 +47,7 @@ describe('Tag Team Auto-Repair Integration Test', () => {
   let testUserIds: number[] = [];
   let testRobotIds: number[] = [];
   let testTeamIds: number[] = [];
-  let weapon: any;
+  let weapon: Weapon;
 
   beforeAll(async () => {
     await prisma.$connect();
@@ -59,10 +60,11 @@ describe('Tag Team Auto-Repair Integration Test', () => {
     // is enough.
     await prisma.scheduledMatch.deleteMany({ where: { matchType: 'tag_team' } });
     // Get a weapon for robots
-    weapon = await prisma.weapon.findFirst();
-    if (!weapon) {
+    const found = await prisma.weapon.findFirst();
+    if (!found) {
       throw new Error('No weapons found. Run seed first.');
     }
+    weapon = found;
   });
 
   afterEach(async () => {
@@ -135,8 +137,8 @@ describe('Tag Team Auto-Repair Integration Test', () => {
   it('should auto-repair damaged robots before battle and deduct costs', async () => {
     console.log('[Test] Step 1: Creating test users and robots...');
     
-    const testUsers: any[] = [];
-    const testRobots: any[] = [];
+    const testUsers: User[] = [];
+    const testRobots: Robot[] = [];
 
     // Create 2 test users with different currency amounts
     for (let i = 0; i < 2; i++) {
@@ -282,13 +284,6 @@ describe('Tag Team Auto-Repair Integration Test', () => {
 
     console.log('[Test] Step 6: Verifying repairs and currency deduction...');
     
-    const user1After = await prisma.user.findUnique({
-      where: { id: testUsers[0].id },
-    });
-    const user2After = await prisma.user.findUnique({
-      where: { id: testUsers[1].id },
-    });
-
     // Repairs are verified against the Repair_Spend_Source, not against a currency delta:
     // the same call also pays battle rewards, so the delta is `rewards - repairs`.
     const user1TotalCost = await repairCreditsCharged(
@@ -429,10 +424,6 @@ describe('Tag Team Auto-Repair Integration Test', () => {
 
     console.log('[Test] Step 4: Verifying user went into negative currency...');
     
-    const user1After = await prisma.user.findUnique({
-      where: { id: poorUser1.id },
-    });
-
     // The point of this test is that an unaffordable repair is still performed rather than
     // blocking the battle. Asserting a negative BALANCE tested something else and failed
     // once rewards were paid in the same call: the stable ended on ₡29,010.

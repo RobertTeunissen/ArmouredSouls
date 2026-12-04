@@ -228,7 +228,6 @@ describe('Validation Functions', () => {
 
 describe('Repair Cost Calculations', () => {
   const sumOfAllAttributes = 230; // Total of all 23 attributes
-  const baseRepairCost = sumOfAllAttributes * 100; // 23,000
 
   describe('calculateRepairQuote', () => {
     // Spec #48 Requirement 15: pricing moved from `robotCalculations.calculateRepairCost`

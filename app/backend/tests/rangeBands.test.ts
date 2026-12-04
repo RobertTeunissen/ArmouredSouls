@@ -149,17 +149,6 @@ describe('canAttack', () => {
 // ─── Roster range bands ─────────────────────────────────────────────────────────────
 
 describe('WEAPON_DEFINITIONS range bands', () => {
-  const VALID_RANGE_BANDS = ['melee', 'short', 'mid', 'long'] as const;
-
-  /** Group weapons by rangeBand for per-band assertions */
-  const weaponsByBand = WEAPON_DEFINITIONS.reduce<Record<string, string[]>>(
-    (acc, w) => {
-      (acc[w.rangeBand] ??= []).push(w.name);
-      return acc;
-    },
-    {},
-  );
-
   it('should cover all 47 weapons in WEAPON_DEFINITIONS', () => {
     expect(WEAPON_DEFINITIONS).toHaveLength(47);
   });

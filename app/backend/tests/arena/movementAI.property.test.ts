@@ -35,14 +35,8 @@ const arbDeltaTime = (): fc.Arbitrary<number> =>
 const arbCombatAlgorithms = (): fc.Arbitrary<number> =>
   fc.integer({ min: 1, max: 50 });
 
-const arbRangeBand = (): fc.Arbitrary<RangeBand> =>
-  fc.constantFrom('melee' as const, 'short' as const, 'mid' as const, 'long' as const);
-
 const arbStance = (): fc.Arbitrary<string> =>
   fc.constantFrom('defensive', 'offensive', 'balanced');
-
-const arbLoadoutType = (): fc.Arbitrary<string> =>
-  fc.constantFrom('single', 'weapon_shield', 'two_handed', 'dual_wield');
 
 function makeArena(radius: number): ArenaConfig {
   return {
@@ -75,17 +69,22 @@ function makeWeapon(overrides: Record<string, unknown> = {}): Record<string, unk
   };
 }
 
+/** The robot fields movementAI reads; the rest of the Prisma row is not needed. */
+function partialRobot(fields: Record<string, unknown>): RobotCombatState['robot'] {
+  return fields as unknown as RobotCombatState['robot'];
+}
+
 /** Helper to build a minimal RobotCombatState for testing */
 function makeState(overrides: Partial<RobotCombatState> = {}): RobotCombatState {
   return {
-    robot: {
+    robot: partialRobot({
       loadoutType: 'single',
       stance: 'balanced',
-      mainWeapon: { weapon: makeWeapon() } as any,
+      mainWeapon: { weapon: makeWeapon() },
       offhandWeapon: null,
       threatAnalysis: 1,
       combatAlgorithms: 25,
-    } as any,
+    }),
     currentHP: 100,
     maxHP: 100,
     currentShield: 50,
@@ -375,7 +374,7 @@ describe('movementAI property tests', () => {
           fc.constantFrom('single', 'weapon_shield', 'two_handed'),
           (wType, wHands, wName, loadout) => {
             const state = makeState({
-              robot: {
+              robot: partialRobot({
                 loadoutType: loadout,
                 stance: 'balanced',
                 mainWeapon: {
@@ -384,9 +383,9 @@ describe('movementAI property tests', () => {
                     handsRequired: wHands,
                     name: wName,
                   }),
-                } as any,
+                },
                 offhandWeapon: null,
-              } as any,
+              }),
               combatAlgorithmScore: 0.5,
             });
 
@@ -412,12 +411,12 @@ describe('movementAI property tests', () => {
           fc.double({ min: 0, max: 1, noNaN: true, noDefaultInfinity: true }),
           (mainW, offhandW, score) => {
             const state = makeState({
-              robot: {
+              robot: partialRobot({
                 loadoutType: 'dual_wield',
                 stance: 'balanced',
-                mainWeapon: { weapon: makeWeapon(mainW) } as any,
-                offhandWeapon: { weapon: makeWeapon(offhandW) } as any,
-              } as any,
+                mainWeapon: { weapon: makeWeapon(mainW) },
+                offhandWeapon: { weapon: makeWeapon(offhandW) },
+              }),
               combatAlgorithmScore: score,
             });
 
@@ -431,12 +430,12 @@ describe('movementAI property tests', () => {
 
     it('throws ROBOT_NOT_BATTLE_READY when no main weapon is equipped', () => {
       const state = makeState({
-        robot: {
+        robot: partialRobot({
           loadoutType: 'single',
           stance: 'balanced',
           mainWeapon: null,
           offhandWeapon: null,
-        } as any,
+        }),
       });
 
       expect(() => getPreferredRange(state)).toThrow(
@@ -446,24 +445,24 @@ describe('movementAI property tests', () => {
 
     it('should target the current opponent during the melee final approach', () => {
       const meleeState = makeState({
-        robot: {
+        robot: partialRobot({
           loadoutType: 'single',
           stance: 'balanced',
-          mainWeapon: { weapon: makeWeapon({ weaponType: 'melee', rangeBand: 'melee' }) } as any,
+          mainWeapon: { weapon: makeWeapon({ weaponType: 'melee', rangeBand: 'melee' }) },
           offhandWeapon: null,
           threatAnalysis: 50,
           combatAlgorithms: 50,
-        } as any,
+        }),
         position: { x: 0, y: 0 },
         combatAlgorithmScore: 1,
       });
       const movingMeleeOpponent = makeState({
-        robot: {
+        robot: partialRobot({
           loadoutType: 'single',
           stance: 'balanced',
-          mainWeapon: { weapon: makeWeapon({ weaponType: 'melee', rangeBand: 'melee' }) } as any,
+          mainWeapon: { weapon: makeWeapon({ weaponType: 'melee', rangeBand: 'melee' }) },
           offhandWeapon: null,
-        } as any,
+        }),
         position: { x: 0, y: 3.1 },
         velocity: { x: 12, y: 0 },
       });
@@ -482,25 +481,25 @@ describe('movementAI property tests', () => {
 
     it('should keep an in-range melee robot inside attack range despite prediction and bias', () => {
       const meleeState = makeState({
-        robot: {
+        robot: partialRobot({
           loadoutType: 'single',
           stance: 'balanced',
-          mainWeapon: { weapon: makeWeapon({ weaponType: 'melee', rangeBand: 'melee' }) } as any,
+          mainWeapon: { weapon: makeWeapon({ weaponType: 'melee', rangeBand: 'melee' }) },
           offhandWeapon: null,
           threatAnalysis: 50,
           combatAlgorithms: 50,
-        } as any,
+        }),
         position: { x: 0, y: 0 },
         effectiveMovementSpeed: 20,
         combatAlgorithmScore: 1,
       });
       const inRangeMeleeOpponent = makeState({
-        robot: {
+        robot: partialRobot({
           loadoutType: 'single',
           stance: 'balanced',
-          mainWeapon: { weapon: makeWeapon({ weaponType: 'melee', rangeBand: 'melee' }) } as any,
+          mainWeapon: { weapon: makeWeapon({ weaponType: 'melee', rangeBand: 'melee' }) },
           offhandWeapon: null,
-        } as any,
+        }),
         position: { x: 0, y: 1.5 },
         velocity: { x: 12, y: 0 },
         effectiveMovementSpeed: 10,
@@ -524,7 +523,7 @@ describe('movementAI property tests', () => {
    * without ever entering the ≤4-unit final approach.
    */
   describe('melee mirror prediction (#467)', () => {
-    const meleeWeapon = () => ({ weapon: makeWeapon({ weaponType: 'melee', rangeBand: 'melee' }) }) as any;
+    const meleeWeapon = () => ({ weapon: makeWeapon({ weaponType: 'melee', rangeBand: 'melee' }) });
 
     /** Angle in degrees between robot→intent and robot→opponent. */
     function headingErrorDeg(robot: Position, intentTarget: Position, opponent: Position): number {
@@ -538,14 +537,14 @@ describe('movementAI property tests', () => {
       // CA 50 = full prediction weight; TA 1 keeps avoidance/flank below their
       // 0.01 activation threshold, so only deviation (≤1.5° for melee) remains.
       return makeState({
-        robot: {
+        robot: partialRobot({
           loadoutType: 'single',
           stance: 'balanced',
           mainWeapon: meleeWeapon(),
           offhandWeapon: null,
           threatAnalysis: 1,
           combatAlgorithms: 50,
-        } as any,
+        }),
         position: { x: 0, y: 0 },
         combatAlgorithmScore: 1,
       });
@@ -560,7 +559,7 @@ describe('movementAI property tests', () => {
           (distance, speed, direction) => {
             const robot = chaser();
             const opponent = makeState({
-              robot: { loadoutType: 'single', stance: 'balanced', mainWeapon: meleeWeapon(), offhandWeapon: null } as any,
+              robot: partialRobot({ loadoutType: 'single', stance: 'balanced', mainWeapon: meleeWeapon(), offhandWeapon: null }),
               position: { x: 0, y: distance },
               velocity: { x: speed * direction, y: 0 }, // purely tangential
             });
@@ -583,12 +582,12 @@ describe('movementAI property tests', () => {
      */
     describe('melee pursuit of a ranged opponent (battle 582593)', () => {
       const rangedOpponent = (position: Position, velocity: Position) => makeState({
-        robot: {
+        robot: partialRobot({
           loadoutType: 'single',
           stance: 'balanced',
-          mainWeapon: { weapon: makeWeapon({ weaponType: 'energy', rangeBand: 'mid' }) } as any,
+          mainWeapon: { weapon: makeWeapon({ weaponType: 'energy', rangeBand: 'mid' }) },
           offhandWeapon: null,
-        } as any,
+        }),
         position,
         velocity,
       });
@@ -652,20 +651,20 @@ describe('movementAI property tests', () => {
           (band, opponentBand, fraction, speed, heading, ca, ta, stance) => {
             const gap = MIDPOINTS[band] * fraction;
             const robot = makeState({
-              robot: {
+              robot: partialRobot({
                 loadoutType: 'single', stance,
-                mainWeapon: { weapon: makeWeapon({ rangeBand: band }) } as any,
+                mainWeapon: { weapon: makeWeapon({ rangeBand: band }) },
                 offhandWeapon: null, threatAnalysis: ta, combatAlgorithms: ca,
-              } as any,
+              }),
               position: { x: 0, y: 0 },
               effectiveMovementSpeed: 25,
             });
             const opponent = makeState({
-              robot: {
+              robot: partialRobot({
                 loadoutType: 'single', stance: 'balanced',
-                mainWeapon: { weapon: makeWeapon({ weaponType: opponentBand === 'melee' ? 'melee' : 'energy', rangeBand: opponentBand }) } as any,
+                mainWeapon: { weapon: makeWeapon({ weaponType: opponentBand === 'melee' ? 'melee' : 'energy', rangeBand: opponentBand }) },
                 offhandWeapon: null,
-              } as any,
+              }),
               position: { x: 0, y: gap },
               velocity: { x: speed * Math.cos(heading), y: speed * Math.sin(heading) },
               facingDirection: (heading * 180) / Math.PI,

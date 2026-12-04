@@ -16,6 +16,7 @@ import prisma from '../../src/lib/prisma';
 import tuningAllocationRoutes from '../../src/routes/tuningAllocation';
 import { errorHandler } from '../../src/middleware/errorHandler';
 import { getConfig } from '../../src/config/env';
+import type { Robot, User } from '../../generated/prisma';
 
 dotenv.config();
 
@@ -40,9 +41,9 @@ function generateToken(userId: number, username: string): string {
 // ── Test Suite ───────────────────────────────────────────────────────
 
 describe('Tuning Allocation API', () => {
-  let ownerUser: any;
-  let otherUser: any;
-  let testRobot: any;
+  let ownerUser: User;
+  let otherUser: User;
+  let testRobot: Robot;
   let ownerToken: string;
   let otherToken: string;
 

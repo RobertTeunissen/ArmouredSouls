@@ -344,13 +344,13 @@ function setupDefaultMocks(teamSize: 2 | 3 = 2) {
   mockUpdateRobotCombatStats.mockResolvedValue(undefined);
 
   // Mock robot findMany for loadTeamRobotsWithWeapons
-  mockPrisma.robot.findMany.mockImplementation(({ where }: any) => {
+  mockPrisma.robot.findMany.mockImplementation(({ where }: { where: { id: { in: number[] } } }) => {
     const ids: number[] = where.id.in;
     return Promise.resolve(ids.map(id => makeRobotWithWeapons(id)));
   });
 
   // Mock teamBattle.findUnique for unified orchestrator team loading
-  mockPrisma.teamBattle.findUnique.mockImplementation(({ where }: any) => {
+  mockPrisma.teamBattle.findUnique.mockImplementation(({ where }: { where: { id: number } }) => {
     const teamId = where.id;
     const memberCount = teamSize;
     return Promise.resolve({
@@ -474,7 +474,7 @@ describe('teamBattleOrchestrator', () => {
       const match = makeScheduledMatch(1, 2);
       mockUnifiedScheduledMatches([match]);
 
-      let createdBattleData: any = null;
+      let createdBattleData: { battleType?: string } | null = null;
       mockTransaction.mockImplementation(async (cb: (...args: unknown[]) => unknown) => {
         const tx = {
           $executeRaw: jest.fn().mockResolvedValue(0),
@@ -498,7 +498,7 @@ describe('teamBattleOrchestrator', () => {
 
       await executeScheduledTeamBattles(2);
 
-      expect(createdBattleData.battleType).toBe('league_2v2');
+      expect(createdBattleData!.battleType).toBe('league_2v2');
     });
 
     // #453: winningSide used to be written by a post-create update whose errors
@@ -552,7 +552,7 @@ describe('teamBattleOrchestrator', () => {
       const match = makeScheduledMatch(1, 3);
       mockUnifiedScheduledMatches([match]);
 
-      let createdBattleData: any = null;
+      let createdBattleData: { battleType?: string } | null = null;
       mockTransaction.mockImplementation(async (cb: (...args: unknown[]) => unknown) => {
         const tx = {
           $executeRaw: jest.fn().mockResolvedValue(0),
@@ -576,14 +576,14 @@ describe('teamBattleOrchestrator', () => {
 
       await executeScheduledTeamBattles(3);
 
-      expect(createdBattleData.battleType).toBe('league_3v3');
+      expect(createdBattleData!.battleType).toBe('league_3v3');
     });
 
     it('should persist exactly 2N BattleParticipant rows (R1.5)', async () => {
       const match = makeScheduledMatch(1, 2);
       mockUnifiedScheduledMatches([match]);
 
-      let participantData: any[] = [];
+      let participantData: { team: number }[] = [];
       mockTransaction.mockImplementation(async (cb: (...args: unknown[]) => unknown) => {
         const tx = {
           $executeRaw: jest.fn().mockResolvedValue(0),
@@ -608,8 +608,8 @@ describe('teamBattleOrchestrator', () => {
 
       // 2v2 = 4 participants (2 per team)
       expect(participantData).toHaveLength(4);
-      const team1Participants = participantData.filter((p: any) => p.team === 1);
-      const team2Participants = participantData.filter((p: any) => p.team === 2);
+      const team1Participants = participantData.filter((p) => p.team === 1);
+      const team2Participants = participantData.filter((p) => p.team === 2);
       expect(team1Participants).toHaveLength(2);
       expect(team2Participants).toHaveLength(2);
     });
@@ -930,7 +930,7 @@ describe('teamBattleOrchestrator', () => {
 
   describe('battle-time readiness (rules 1, 2, 6)', () => {
     function robotsWith(overrides: Record<number, Record<string, unknown>>) {
-      mockPrisma.robot.findMany.mockImplementation(({ where }: any) => {
+      mockPrisma.robot.findMany.mockImplementation(({ where }: { where: { id: { in: number[] } } }) => {
         const ids: number[] = where.id.in;
         return Promise.resolve(ids.map(id => ({ ...makeRobotWithWeapons(id), ...(overrides[id] ?? {}) })));
       });
@@ -1049,23 +1049,23 @@ describe('teamBattle2v2Adapter', () => {
     };
 
     it('should return correct current tier', () => {
-      expect(teamBattle2v2Adapter.getEntityCurrentTier(mockStanding as any)).toBe('silver');
+      expect(teamBattle2v2Adapter.getEntityCurrentTier(mockStanding as never)).toBe('silver');
     });
 
     it('should return correct league ID', () => {
-      expect(teamBattle2v2Adapter.getEntityLeagueId(mockStanding as any)).toBe('silver_2');
+      expect(teamBattle2v2Adapter.getEntityLeagueId(mockStanding as never)).toBe('silver_2');
     });
 
     it('should return correct league points', () => {
-      expect(teamBattle2v2Adapter.getEntityLeaguePoints(mockStanding as any)).toBe(75);
+      expect(teamBattle2v2Adapter.getEntityLeaguePoints(mockStanding as never)).toBe(75);
     });
 
     it('should return correct owner ID (entityId)', () => {
-      expect(teamBattle2v2Adapter.getEntityOwnerId(mockStanding as any)).toBe(100);
+      expect(teamBattle2v2Adapter.getEntityOwnerId(mockStanding as never)).toBe(100);
     });
 
     it('should return descriptive display name', () => {
-      const name = teamBattle2v2Adapter.getEntityDisplayName(mockStanding as any);
+      const name = teamBattle2v2Adapter.getEntityDisplayName(mockStanding as never);
       expect(name).toContain('team');
       expect(name).toContain('100');
     });
@@ -1095,7 +1095,7 @@ describe('teamBattle2v2Adapter', () => {
     });
 
     it('should expose cycles in tier for planner-side residency filtering', () => {
-      expect(teamBattle2v2Adapter.getEntityCyclesInTier({ cyclesInTier: 7 } as any)).toBe(7);
+      expect(teamBattle2v2Adapter.getEntityCyclesInTier({ cyclesInTier: 7 } as never)).toBe(7);
     });
 
     it('should get instances for a tier', async () => {
