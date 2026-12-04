@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 
 // Mock navigation
@@ -157,9 +157,30 @@ describe('LeagueStandingsSummary', () => {
       expect(steelTriadElements.length).toBeGreaterThan(0);
     });
 
-    // Both size labels should be present
-    expect(screen.getByText('2v2')).toBeInTheDocument();
-    expect(screen.getByText('3v3')).toBeInTheDocument();
+    // Both events, named like the battle cards (table header on wide screens, section on narrow)
+    expect(screen.getAllByText('2v2 League').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('3v3 League').length).toBeGreaterThan(0);
+  });
+
+  it('wide screens: one row per team, one column per team event, no cell in another size\'s events', async () => {
+    const base = {
+      stableId: 1, teamLeagueId: 'inst-1', cyclesInLeague: 1, totalLeagueWins: 4, totalLeagueLosses: 1, totalLeagueDraws: 0,
+      createdAt: '2024-01-01', updatedAt: '2024-01-01', members: [], isLockedForBattle: false,
+    };
+    vi.mocked(getMyTeamBattles).mockResolvedValue([
+      { ...base, id: 1, teamSize: 2, teamName: 'Iron Duo', teamLp: 40, teamLeague: 'silver', tagTeamLp: 12, tagTeamLeague: 'bronze' },
+      { ...base, id: 2, teamSize: 3, teamName: 'Steel Triad', teamLp: 70, teamLeague: 'gold' },
+    ]);
+    renderWithRouter();
+
+    const table = await screen.findByRole('table');
+    expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Team', '2v2 League', 'Tag Team', '3v3 League']);
+    const [, duo, triad] = within(table).getAllByRole('row');
+    expect(within(duo).getByRole('rowheader')).toHaveTextContent('Iron Duo');
+    expect(within(duo).getAllByRole('cell').map((c) => c.textContent)).toEqual([
+      expect.stringContaining('Silver40 LP'), expect.stringContaining('Bronze12 LP'), '',
+    ]);
+    expect(within(triad).getAllByRole('cell').map((c) => c.textContent)).toEqual(['', '', expect.stringContaining('Gold70 LP')]);
   });
 
   it('should show error state when API fails', async () => {
@@ -307,9 +328,11 @@ describe('LeagueStandingsSummary team readiness badges', () => {
     renderWithRouter();
 
     await waitFor(() => {
-      expect(screen.getAllByText('✓ Ready').length).toBeGreaterThan(0);
-      expect(screen.getAllByText('✗ Not subscribed').length).toBeGreaterThan(0);
+      expect(screen.getByRole('region', { name: '2v2 League' })).toBeInTheDocument();
     });
+    expect(within(screen.getByRole('region', { name: '2v2 League' })).getByTitle('Ready')).toBeInTheDocument();
+    expect(within(screen.getByRole('region', { name: 'Tag Team' })).getByTitle('Not subscribed')).toBeInTheDocument();
+    expect(screen.getAllByText('not booked for that event').length).toBeGreaterThan(0);
   });
 
   it('should show missing weapons when a dual-wield member has no offhand weapon', async () => {
@@ -323,7 +346,9 @@ describe('LeagueStandingsSummary team readiness badges', () => {
     renderWithRouter();
 
     await waitFor(() => {
-      expect(screen.getAllByText('✗ Missing weapons').length).toBeGreaterThan(0);
+      expect(screen.getAllByTitle('Missing weapons').length).toBeGreaterThan(0);
     });
+    // The reason is spelled out once, not only as a ✗.
+    expect(screen.getAllByText('Ready Duo: missing weapons').length).toBeGreaterThan(0);
   });
 });
