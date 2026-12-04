@@ -107,9 +107,40 @@ describe('UpcomingMatches shared display routing', () => {
       expect(screen.getAllByText('BYE').length).toBeGreaterThanOrEqual(18);
     });
 
-    expect(screen.getAllByText(/Expected bye reward:/).length).toBeGreaterThanOrEqual(18);
+    // Desktop: amount over "expected reward"; mobile: one sentence.
+    expect(screen.getAllByText('expected reward').length).toBeGreaterThanOrEqual(9);
+    expect(screen.getAllByText(/Expected bye reward:/).length).toBeGreaterThanOrEqual(9);
+    // Every mode is named the way the battle cards name it.
+    for (const label of ['1v1 League', '2v2 League', '3v3 League', 'Tag Team', '1v1 Tournament', '2v2 Tournament', '3v3 Tournament', 'King of the Hill', 'Grand Melee']) {
+      expect(screen.getAllByText(label).length).toBeGreaterThanOrEqual(2);
+    }
     expect(screen.queryByText('PENDING')).toBeNull();
     expect(screen.getAllByText('No opponent — walkover').length).toBeGreaterThanOrEqual(18);
+  });
+
+  it('labels every card like the battle cards: the event badge, then the tier or tournament round', async () => {
+    mockedGetUpcomingMatches.mockResolvedValue([
+      makeMatch({ matchType: 'league_1v1', leagueType: 'silver', robot1: makeRobot(10, 7), robot2: makeRobot(20, 8) }),
+      makeMatch({
+        matchType: 'tournament_1v1', leagueType: 'tournament', tournamentName: '1v1 Tournament #4',
+        tournamentRound: 2, maxRounds: 3, robot1: makeRobot(11, 7), robot2: makeRobot(21, 8),
+      }),
+      makeMatch({ matchType: 'league_2v2', teamBattleLeague: 'gold', teamBattleTeam1: makeTeam(102, 7, 2), teamBattleTeam2: makeTeam(202, 8, 2) }),
+      makeMatch({ matchType: 'koth', leagueType: 'diamond', kothParticipants: [{ id: 17, name: 'Robot 17', elo: 1200, userId: 7 }], kothParticipantCount: 6 }),
+    ]);
+    renderPage();
+
+    await waitFor(() => expect(screen.getAllByText('1v1 League').length).toBeGreaterThan(0));
+    expect(screen.getAllByText('Silver').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('1v1 Tournament').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('#4 • Semi-finals').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('2v2 League').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Gold').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('King of the Hill').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Diamond').length).toBeGreaterThan(0);
+    for (const old of ['FFA', '1v1', '2v2', 'Silver League', 'Gold League']) {
+      expect(screen.queryByText(old)).toBeNull();
+    }
   });
 
   it('should render two independent standard cards when one stable owns opposite sides', async () => {

@@ -1,5 +1,6 @@
 import type { FC, KeyboardEvent, ReactNode } from 'react';
-import { BattleHistory, getTournamentRoundName, getLeagueTierName } from '../utils/matchmakingApi';
+import { BattleHistory } from '../utils/matchmakingApi';
+import { eventDetailText } from '../utils/battleEventDetail';
 import { formatDateTime } from '../utils/matchmakingApi';
 import { getModeConfig, OUTCOME_BADGE_CONFIG } from '../utils/battleModeConfig';
 import { ordinal } from '../utils/formatters';
@@ -26,27 +27,6 @@ interface CompactBattleCardProps {
 
 const TEAM_TOURNAMENT_TYPES = new Set(['tournament_2v2', 'tournament_3v3']);
 const TEAM_LEAGUE_TYPES = new Set(['league_2v2', 'league_3v3']);
-
-/**
- * The detail next to the event badge: the tournament number and round, or the
- * league tier at battle time (every non-tournament mode is a tiered league).
- */
-function eventDetailText(battle: BattleHistory, eventLabel: string): string {
-  const type = battle.battleType ?? '';
-  if (type === 'tournament_1v1' || TEAM_TOURNAMENT_TYPES.has(type)) {
-    const roundName = battle.tournamentRound && battle.tournamentMaxRounds
-      ? getTournamentRoundName(battle.tournamentRound, battle.tournamentMaxRounds)
-      : '';
-    // Generated names repeat the badge ("1v1 Tournament #2"): keep only "#2".
-    const name = battle.tournamentName?.startsWith(`${eventLabel} `)
-      ? battle.tournamentName.slice(eventLabel.length + 1)
-      : battle.tournamentName ?? '';
-    return [name, roundName].filter(Boolean).join(' • ');
-  }
-  // Old tag team rows have no league at battle time: Bronze, like the other leagues.
-  const tier = battle.leagueType || (type === 'tag_team' ? 'bronze' : '');
-  return tier ? getLeagueTierName(tier) : '';
-}
 
 /** Left border: the mode colour, except 1v1 leagues which show the outcome. */
 function borderColor(battle: BattleHistory, outcome: string, modeBorder: string): string {
@@ -106,7 +86,13 @@ const CompactBattleCard: FC<CompactBattleCardProps> = ({
   // Use shared mode config for consistent icon/badge/color across all views
   const modeConfig = getModeConfig(battle.battleType);
   const eventLabel = modeConfig.eventLabel;
-  const detailText = eventDetailText(battle, eventLabel);
+  const detailText = eventDetailText({
+    type: battle.battleType,
+    leagueTier: battle.leagueType,
+    tournamentName: battle.tournamentName,
+    round: battle.tournamentRound,
+    maxRounds: battle.tournamentMaxRounds,
+  }, eventLabel);
   const eventBadge = (layoutClass: string): ReactNode => (
     <span className={`flex-shrink-0 whitespace-nowrap text-xs px-1.5 py-0.5 rounded font-semibold ${layoutClass} ${modeConfig.badgeColor}`}>
       {eventLabel}

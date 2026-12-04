@@ -52,11 +52,17 @@ describe('BATTLE_MODE_CONFIG', () => {
   it('should have consistent structure for all entries', () => {
     for (const config of Object.values(BATTLE_MODE_CONFIG)) {
       expect(config).toHaveProperty('icon');
-      expect(config).toHaveProperty('label');
+      expect(config).toHaveProperty('eventLabel');
       expect(config).toHaveProperty('badgeColor');
       expect(config).toHaveProperty('borderColor');
-      expect(config).toHaveProperty('tierPrefix');
     }
+  });
+
+  it('names every event with its format, never an abbreviation', () => {
+    expect(Object.values(BATTLE_MODE_CONFIG).map((config) => config.eventLabel)).toEqual([
+      '1v1 League', '2v2 League', '3v3 League', 'Tag Team',
+      '1v1 Tournament', '2v2 Tournament', '3v3 Tournament', 'King of the Hill', 'Grand Melee',
+    ]);
   });
 });
 

@@ -126,13 +126,6 @@ function UpcomingMatches({ robotId, battleReadiness }: UpcomingMatchesProps = {}
         match={match}
         myRobot={myRobot}
         opponent={opponent}
-        getRoundName={(round, maxRounds) => {
-          const remainingRounds = maxRounds - round + 1;
-          if (remainingRounds === 1) return 'Finals';
-          if (remainingRounds === 2) return 'Semi-finals';
-          if (remainingRounds === 3) return 'Quarter-finals';
-          return `Round ${round}/${maxRounds}`;
-        }}
       />
     );
   };

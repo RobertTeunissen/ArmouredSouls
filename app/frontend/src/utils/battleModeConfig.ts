@@ -6,12 +6,10 @@
 
 export interface BattleModeConfig {
   icon: string;
-  label: string;
-  /** The event the battle belongs to, as a player names it (battle history badge). */
+  /** The event the battle belongs to, as a player names it (badge on battle and match cards). */
   eventLabel: string;
   badgeColor: string;
   borderColor: string;
-  tierPrefix: string;
 }
 
 export type BattleModeType =
@@ -28,75 +26,57 @@ export type BattleModeType =
 export const BATTLE_MODE_CONFIG: Record<BattleModeType, BattleModeConfig> = {
   league_1v1: {
     icon: '⚔️',
-    label: '1v1',
     eventLabel: '1v1 League',
     badgeColor: 'bg-blue-400/20 text-blue-400',
     borderColor: 'border-l-primary',
-    tierPrefix: 'League',
   },
   league_2v2: {
     icon: '⚔️',
-    label: '2v2',
     eventLabel: '2v2 League',
     badgeColor: 'bg-emerald-400/20 text-emerald-400',
     borderColor: 'border-l-emerald-400',
-    tierPrefix: 'League',
   },
   league_3v3: {
     icon: '⚔️',
-    label: '3v3',
     eventLabel: '3v3 League',
     badgeColor: 'bg-violet-400/20 text-violet-400',
     borderColor: 'border-l-violet-400',
-    tierPrefix: 'League',
   },
   tag_team: {
     icon: '🤝',
-    label: 'Tag Team',
     eventLabel: 'Tag Team',
     badgeColor: 'bg-amber-400/20 text-amber-400',
     borderColor: 'border-l-[#f0a030]',
-    tierPrefix: 'League',
   },
   tournament_1v1: {
     icon: '🏆',
-    label: '1v1 T',
     eventLabel: '1v1 Tournament',
     badgeColor: 'bg-warning/20 text-warning',
     borderColor: 'border-l-warning',
-    tierPrefix: 'Tournament',
   },
   tournament_2v2: {
     icon: '🏆',
-    label: '2v2 T',
     eventLabel: '2v2 Tournament',
     badgeColor: 'bg-warning/20 text-warning',
     borderColor: 'border-l-warning',
-    tierPrefix: 'Tournament',
   },
   tournament_3v3: {
     icon: '🏆',
-    label: '3v3 T',
     eventLabel: '3v3 Tournament',
     badgeColor: 'bg-warning/20 text-warning',
     borderColor: 'border-l-warning',
-    tierPrefix: 'Tournament',
   },
   koth: {
     icon: '👑',
-    label: 'KotH',
     eventLabel: 'King of the Hill',
     badgeColor: 'bg-orange-400/20 text-orange-400',
     borderColor: 'border-l-orange-500',
-    tierPrefix: '',
   },
   grand_melee: {
     icon: '💀',
-    label: 'Melee',
     eventLabel: 'Grand Melee',
     badgeColor: 'bg-red-400/20 text-red-400',
     borderColor: 'border-l-red-500',
-    tierPrefix: '',
   },
 };
 
