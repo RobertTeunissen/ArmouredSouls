@@ -18,6 +18,7 @@ interface Seed {
   username: string;
   createdAt: Date;
   lastLoginAt: Date | null;
+  lastPurchaseAt?: Date | null;
   role?: string;
   stableType?: 'human' | 'automaton' | 'generated';
   isGenerated?: boolean;
@@ -34,6 +35,7 @@ async function seed(entry: Seed): Promise<number> {
       stableName: `${PREFIX}${entry.username}`.slice(0, 30),
       createdAt: entry.createdAt,
       lastLoginAt: entry.lastLoginAt,
+      lastPurchaseAt: entry.lastPurchaseAt ?? null,
       role: entry.role ?? 'user',
       stableType: entry.stableType ?? 'human',
       isGenerated: entry.isGenerated ?? false,
@@ -59,6 +61,7 @@ describe('dormant human stables', () => {
   let loggedInBefore: number;
   let dormantWithRobot: number;
   let active: number;
+  let buyer: number;
   let registeredDuring: number;
   let admin: number;
   let automaton: number;
@@ -68,6 +71,8 @@ describe('dormant human stables', () => {
     loggedInBefore = await seed({ username: 'before', createdAt: BEFORE, lastLoginAt: BEFORE });
     dormantWithRobot = await seed({ username: 'robot', createdAt: BEFORE, lastLoginAt: BEFORE, withRobot: true });
     active = await seed({ username: 'active', createdAt: BEFORE, lastLoginAt: DURING, withRobot: true });
+    // Logged in before the season (30-day sign-in), bought something during it.
+    buyer = await seed({ username: 'buyer', createdAt: BEFORE, lastLoginAt: BEFORE, lastPurchaseAt: DURING });
     registeredDuring = await seed({ username: 'newbie', createdAt: DURING, lastLoginAt: null });
     admin = await seed({ username: 'admin', createdAt: BEFORE, lastLoginAt: BEFORE, role: 'admin' });
     automaton = await seed({ username: 'auto', createdAt: BEFORE, lastLoginAt: null, stableType: 'automaton' });
@@ -79,11 +84,12 @@ describe('dormant human stables', () => {
     await prisma.user.deleteMany({ where: { id: { in: createdIds } } });
   });
 
-  it('isDormant compares the last login, or the registration without one, with the season start', () => {
-    expect(isDormant({ lastLoginAt: null, createdAt: BEFORE }, SEASON_START)).toBe(true);
-    expect(isDormant({ lastLoginAt: BEFORE, createdAt: BEFORE }, SEASON_START)).toBe(true);
-    expect(isDormant({ lastLoginAt: DURING, createdAt: BEFORE }, SEASON_START)).toBe(false);
-    expect(isDormant({ lastLoginAt: null, createdAt: DURING }, SEASON_START)).toBe(false);
+  it('isDormant compares the latest login, purchase or registration with the season start', () => {
+    expect(isDormant({ lastLoginAt: null, lastPurchaseAt: null, createdAt: BEFORE }, SEASON_START)).toBe(true);
+    expect(isDormant({ lastLoginAt: BEFORE, lastPurchaseAt: BEFORE, createdAt: BEFORE }, SEASON_START)).toBe(true);
+    expect(isDormant({ lastLoginAt: DURING, lastPurchaseAt: null, createdAt: BEFORE }, SEASON_START)).toBe(false);
+    expect(isDormant({ lastLoginAt: BEFORE, lastPurchaseAt: DURING, createdAt: BEFORE }, SEASON_START)).toBe(false);
+    expect(isDormant({ lastLoginAt: null, lastPurchaseAt: null, createdAt: DURING }, SEASON_START)).toBe(false);
   });
 
   it('selects only dormant human players, never admins, Automatons or this season\'s registrations', async () => {
@@ -110,7 +116,7 @@ describe('dormant human stables', () => {
     const deleted = await deleteDormantHumanStables(SEASON_START);
 
     expect(deleted).toBe(before);
-    expect(await existing(createdIds)).toEqual([active, registeredDuring, admin, automaton].sort((a, b) => a - b));
+    expect(await existing(createdIds)).toEqual([active, buyer, registeredDuring, admin, automaton].sort((a, b) => a - b));
     expect(await prisma.robot.count({ where: { id: { in: robotIds } } })).toBe(0);
     expect(await prisma.standing.count({ where: { entityType: 'robot', entityId: { in: robotIds } } })).toBe(0);
     expect(await prisma.robot.count({ where: { userId: active } })).toBe(1);

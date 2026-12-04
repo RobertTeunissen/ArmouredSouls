@@ -25,9 +25,9 @@ interface Card {
 export function PlayerSegmentCards({ overview, segment, onSegment }: PlayerSegmentCardsProps): ReactNode {
   const { counts, thresholds } = overview;
   const cards: Card[] = [
-    { key: 'active', count: counts.active, hint: `logged in within ${thresholds.inactiveAfterDays} days`, dot: 'bg-success' },
+    { key: 'active', count: counts.active, hint: `active within ${thresholds.inactiveAfterDays} days`, dot: 'bg-success' },
     { key: 'inactive', count: counts.inactive, hint: `${thresholds.inactiveAfterDays}+ days, but this season`, dot: 'bg-warning' },
-    { key: 'dormant', count: counts.dormant, hint: 'no login this season', dot: 'bg-secondary' },
+    { key: 'dormant', count: counts.dormant, hint: 'no activity this season', dot: 'bg-secondary' },
     { key: 'onboarding', count: counts.onboardingStuck, hint: 'never finished setup', dot: 'bg-warning' },
     { key: 'low-balance', count: counts.lowBalance, hint: `below ${creditsText(thresholds.lowBalance)}`, dot: 'bg-error' },
   ];
@@ -55,7 +55,7 @@ export function PlayerSegmentCards({ overview, segment, onSegment }: PlayerSegme
         })}
       </div>
       <p className="text-xs text-secondary">
-        {counts.all.toLocaleString('en-US')} human stables · Active + Inactive + Dormant = {counts.all.toLocaleString('en-US')} (the dashboard&apos;s definitions; last login, or sign-up without one).
+        {counts.all.toLocaleString('en-US')} human stables · Active + Inactive + Dormant = {counts.all.toLocaleString('en-US')} (the dashboard&apos;s definitions). Activity is the latest login, purchase, sale, upgrade or manual repair, or the sign-up.
         Dormant stables are deleted when the season ends. The last two cards are issue filters.
       </p>
     </div>

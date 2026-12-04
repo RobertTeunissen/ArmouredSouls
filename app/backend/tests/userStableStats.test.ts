@@ -9,6 +9,7 @@ import { createTestUser, createTestRobot, deleteTestUser } from './testHelpers';
 import { errorHandler } from '../src/middleware/errorHandler';
 import { getStableBattleOverlapsByUser } from '../src/services/auth/stable-battle-overlap';
 import { writeStableAndRobotArchives } from '../src/services/season/seasonArchiveService';
+import type { Robot, User } from '../generated/prisma';
 
 dotenv.config();
 
@@ -23,10 +24,10 @@ app.use('/api/user', userRoutes);
 app.use(errorHandler);
 
 describe('GET /api/user/stats - Stable Overview', () => {
-  let testUser: any;
+  let testUser: User;
   let authToken: string;
-  let robot1: any;
-  let robot2: any;
+  let robot1: Robot;
+  let robot2: Robot;
   let tagTeamId: number;
   let tagTeamBattleId: number;
 

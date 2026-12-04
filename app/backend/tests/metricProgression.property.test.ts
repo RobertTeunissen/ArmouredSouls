@@ -9,7 +9,7 @@
 
 import prisma from '../src/lib/prisma';
 import fc from 'fast-check';
-import { robotPerformanceService, RobotMetric } from '../src/services/analytics/robotPerformanceService';
+import { robotPerformanceService } from '../src/services/analytics/robotPerformanceService';
 import { cleanupTestData } from './cleanupHelper';
 import { battleLogFixture } from './helpers/battleLogFixture';
 
@@ -134,10 +134,8 @@ describe('Metric Progression Property-Based Tests', () => {
             );
 
             // Verify fame monotonicity
-            let cumulativeFame = 0;
             for (let bi = 0; bi < battles.length; bi++) {
               const fameAwarded = fameAwards[bi];
-              cumulativeFame += fameAwarded;
 
               // Property: Fame should always increase or stay the same (never decrease)
               expect(fameAwarded).toBeGreaterThanOrEqual(0);
@@ -187,7 +185,7 @@ describe('Metric Progression Property-Based Tests', () => {
             await setupTestData(userId, robotId, 1500, startCycle, damageValues.length);
 
             // Create battles with damage values
-            const battles = await createBattlesWithDamage(
+            await createBattlesWithDamage(
               userId,
               robotId,
               damageValues,
@@ -241,7 +239,7 @@ describe('Metric Progression Property-Based Tests', () => {
             await setupTestData(userId, robotId, 1500, startCycle, battleOutcomes.length);
 
             // Create battles with win/loss outcomes
-            const battles = await createBattlesWithOutcomes(
+            await createBattlesWithOutcomes(
               userId,
               robotId,
               battleOutcomes,
@@ -293,7 +291,7 @@ describe('Metric Progression Property-Based Tests', () => {
             await setupTestData(userId, robotId, 1500, startCycle, creditValues.length);
 
             // Create battles with credit rewards
-            const battles = await createBattlesWithCredits(
+            await createBattlesWithCredits(
               userId,
               robotId,
               creditValues,

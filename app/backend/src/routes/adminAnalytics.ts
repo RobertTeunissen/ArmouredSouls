@@ -190,7 +190,7 @@ router.get('/league-health/season', authenticateToken, requireAdmin, ...validate
  * GET /api/admin/achievements/analytics
  * This season's unlocks per achievement for one stable type (`stables`:
  * players | automatons | generated, default players). Player rates are out of
- * the players who logged in since the season started. Read-only.
+ * the players active since the season started. Read-only.
  */
 router.get('/achievements/analytics', authenticateToken, requireAdmin, ...validated({ query: achievementAnalyticsQuerySchema }, async (req: Request, res: Response, { query }) => {
   res.json(await getAchievementAnalytics(query.stables));

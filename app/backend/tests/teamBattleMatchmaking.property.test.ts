@@ -71,7 +71,7 @@ jest.mock('../src/services/subscription/subscriptionService', () => ({
 // ── Import after mocks ───────────────────────────────────────────────────────
 
 import { pairTeams, TeamBattleWithMembers } from '../src/services/team-battle/teamBattleMatchmakingService';
-import { Robot, TeamBattle, TeamBattleMember } from '../generated/prisma';
+import { Robot, TeamBattleMember } from '../generated/prisma';
 
 // ── Generators ───────────────────────────────────────────────────────────────
 

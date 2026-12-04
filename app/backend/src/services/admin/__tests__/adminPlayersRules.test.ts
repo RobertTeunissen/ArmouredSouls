@@ -12,22 +12,30 @@ const SEASON_START = new Date('2026-08-01T00:00:00Z');
 const daysAgo = (days: number): Date => new Date(NOW.getTime() - days * 24 * 60 * 60 * 1000);
 
 describe('playerSegment', () => {
+  const facts = (lastLoginAt: Date | null, lastPurchaseAt: Date | null, createdAt: Date) => ({ lastLoginAt, lastPurchaseAt, createdAt });
+
   it('is active within 3 days of the last login', () => {
-    expect(playerSegment({ lastLoginAt: daysAgo(2.9), createdAt: daysAgo(90) }, NOW, SEASON_START)).toBe('active');
+    expect(playerSegment(facts(daysAgo(2.9), null, daysAgo(90)), NOW, SEASON_START)).toBe('active');
+  });
+  it('is active within 3 days of the last purchase, however old the login (30-day sign-ins)', () => {
+    expect(playerSegment(facts(daysAgo(25), daysAgo(0.5), daysAgo(90)), NOW, SEASON_START)).toBe('active');
   });
   it('is inactive after 3 days, while still this season', () => {
-    expect(playerSegment({ lastLoginAt: daysAgo(3.1), createdAt: daysAgo(90) }, NOW, SEASON_START)).toBe('inactive');
+    expect(playerSegment(facts(daysAgo(3.1), daysAgo(4), daysAgo(90)), NOW, SEASON_START)).toBe('inactive');
   });
-  it('is dormant without a login since the season started', () => {
-    expect(playerSegment({ lastLoginAt: new Date('2026-07-31T00:00:00Z'), createdAt: daysAgo(200) }, NOW, SEASON_START)).toBe('dormant');
-    expect(playerSegment({ lastLoginAt: null, createdAt: daysAgo(200) }, NOW, SEASON_START)).toBe('dormant');
+  it('is dormant without activity since the season started', () => {
+    expect(playerSegment(facts(new Date('2026-07-31T00:00:00Z'), null, daysAgo(200)), NOW, SEASON_START)).toBe('dormant');
+    expect(playerSegment(facts(null, null, daysAgo(200)), NOW, SEASON_START)).toBe('dormant');
   });
-  it('reads the registration of an account that never logged in', () => {
-    expect(playerSegment({ lastLoginAt: null, createdAt: daysAgo(1) }, NOW, SEASON_START)).toBe('active');
-    expect(playerSegment({ lastLoginAt: null, createdAt: daysAgo(10) }, NOW, SEASON_START)).toBe('inactive');
+  it('is not dormant when it bought something this season after an old login', () => {
+    expect(playerSegment(facts(new Date('2026-07-20T00:00:00Z'), daysAgo(20), daysAgo(200)), NOW, SEASON_START)).toBe('inactive');
+  });
+  it('reads the registration of an account without login or purchase', () => {
+    expect(playerSegment(facts(null, null, daysAgo(1)), NOW, SEASON_START)).toBe('active');
+    expect(playerSegment(facts(null, null, daysAgo(10)), NOW, SEASON_START)).toBe('inactive');
   });
   it('has no dormant segment without a season start', () => {
-    expect(playerSegment({ lastLoginAt: null, createdAt: daysAgo(400) }, NOW, null)).toBe('inactive');
+    expect(playerSegment(facts(null, null, daysAgo(400)), NOW, null)).toBe('inactive');
   });
 });
 

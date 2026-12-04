@@ -63,7 +63,7 @@ export async function deleteGeneratedStables(
 }
 
 /**
- * Delete the dormant human stables of the ending season (no login since it
+ * Delete the dormant human stables of the ending season (no activity since it
  * started; `dormantStables.ts`). Runs in Stage 3 after the archive is written
  * and verified, so their season is still on record; the accounts go.
  */
@@ -73,7 +73,7 @@ export async function deleteDormantHumanStables(
 ): Promise<number> {
   const ids = await findDormantHumanStableIds(startedAt);
   const deleted = await deleteStablesInBatches(ids, onProgress);
-  logger.info(`[season-purge] Deleted ${deleted} dormant human stables (no login since ${startedAt.toISOString()})`);
+  logger.info(`[season-purge] Deleted ${deleted} dormant human stables (no activity since ${startedAt.toISOString()})`);
   return deleted;
 }
 

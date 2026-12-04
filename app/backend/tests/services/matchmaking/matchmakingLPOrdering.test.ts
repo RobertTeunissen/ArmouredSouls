@@ -9,9 +9,12 @@
 
 import { Prisma, Robot } from '../../../generated/prisma';
 
+/** The `createMatch` argument these tests read. */
+type CreateMatchCall = [{ isByeMatch?: boolean; participants: { participantId: number }[] }];
+
 // ── Mocks ────────────────────────────────────────────────────────────────────
 
-const mockPrisma: any = {
+const mockPrisma = {
   standing: {
     findMany: jest.fn(),
   },
@@ -146,7 +149,7 @@ describe('1v1 League Matchmaking LP-Ordering', () => {
     const robotC = makeRobot(3, 1100, 103); // mid LP, mid ELO
 
     // Standings with LP values and instance placement
-    mockPrisma.standing.findMany.mockImplementation((args: any) => {
+    mockPrisma.standing.findMany.mockImplementation((args?: Prisma.StandingFindManyArgs) => {
       // Discover instances (distinct query)
       if (args?.distinct) {
         return Promise.resolve([{ leagueInstanceId: 'bronze_1' }]);
@@ -183,19 +186,19 @@ describe('1v1 League Matchmaking LP-Ordering', () => {
     await runMatchmakingForTier('bronze', scheduledFor);
 
     // Verify the createMatch calls
-    const createMatchCalls = (schedulingService.createMatch as jest.Mock).mock.calls;
+    const createMatchCalls = (schedulingService.createMatch as jest.Mock).mock.calls as CreateMatchCall[];
 
     // Should have created matches (either 1 real + 1 bye, or 1 real depending on odd/even)
     expect(createMatchCalls.length).toBeGreaterThanOrEqual(1);
 
     // Find the non-bye match
     const realMatch = createMatchCalls.find(
-      (call: any) => !call[0].isByeMatch
+      (call) => !call[0].isByeMatch
     );
     expect(realMatch).toBeDefined();
 
     const participants = realMatch![0].participants;
-    const participantIds = participants.map((p: any) => p.participantId).sort();
+    const participantIds = participants.map((p) => p.participantId).sort();
 
     // Robot A (id=1, LP 50) should be paired with Robot C (id=3, LP 20)
     // because Robot A processes first (highest LP) and Robot C is closest in LP
@@ -211,7 +214,7 @@ describe('1v1 League Matchmaking LP-Ordering', () => {
     const highElo1 = makeRobot(3, 1500, 103); // LP 10, high ELO
     const highElo2 = makeRobot(4, 1450, 104); // LP 8, high ELO
 
-    mockPrisma.standing.findMany.mockImplementation((args: any) => {
+    mockPrisma.standing.findMany.mockImplementation((args?: Prisma.StandingFindManyArgs) => {
       if (args?.distinct) {
         return Promise.resolve([{ leagueInstanceId: 'bronze_1' }]);
       }
@@ -242,28 +245,28 @@ describe('1v1 League Matchmaking LP-Ordering', () => {
     const scheduledFor = new Date('2024-06-15T08:00:00Z');
     await runMatchmakingForTier('bronze', scheduledFor);
 
-    const createMatchCalls = (schedulingService.createMatch as jest.Mock).mock.calls;
+    const createMatchCalls = (schedulingService.createMatch as jest.Mock).mock.calls as CreateMatchCall[];
     expect(createMatchCalls).toHaveLength(2); // 4 robots = 2 matches, no bye
 
     // Find the match containing robot 1 (leader)
-    const leaderMatch = createMatchCalls.find((call: any) =>
-      call[0].participants.some((p: any) => p.participantId === 1)
+    const leaderMatch = createMatchCalls.find((call) =>
+      call[0].participants.some((p) => p.participantId === 1)
     );
     expect(leaderMatch).toBeDefined();
 
     const leaderOpponent = leaderMatch![0].participants
-      .map((p: any) => p.participantId)
+      .map((p) => p.participantId)
       .find((id: number) => id !== 1);
 
     // Leader (LP 60) should be matched with challenger (LP 55) — closest LP
     expect(leaderOpponent).toBe(2);
 
     // The two high-ELO robots should be matched together
-    const otherMatch = createMatchCalls.find((call: any) =>
-      call[0].participants.some((p: any) => p.participantId === 3)
+    const otherMatch = createMatchCalls.find((call) =>
+      call[0].participants.some((p) => p.participantId === 3)
     );
     const otherParticipants = otherMatch![0].participants
-      .map((p: any) => p.participantId)
+      .map((p) => p.participantId)
       .sort();
     expect(otherParticipants).toEqual([3, 4]);
   });

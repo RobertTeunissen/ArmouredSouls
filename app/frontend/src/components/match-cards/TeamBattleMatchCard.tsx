@@ -1,5 +1,5 @@
-import { ScheduledMatch, formatDateTime, getLeagueTierColor, getLeagueTierName } from '../../utils/matchmakingApi';
-import { getModeConfig } from '../../utils/battleModeConfig';
+import type { ScheduledMatch } from '../../utils/matchmakingApi';
+import UpcomingMatchRow from './UpcomingMatchRow';
 
 interface TeamBattleMatchCardProps {
   match: ScheduledMatch;
@@ -7,35 +7,11 @@ interface TeamBattleMatchCardProps {
   perspectiveTeamId?: number;
 }
 
+/** A scheduled 2v2/3v3 League, Tag Team or 2v2/3v3 Tournament match, from the viewer's team. */
 function TeamBattleMatchCard({ match, myUserId, perspectiveTeamId }: TeamBattleMatchCardProps) {
   const team1 = match.teamBattleTeam1;
   const team2 = match.teamBattleTeam2;
-  const isTagTeam = match.matchType === 'tag_team';
-  const isTournament = match.matchType === 'tournament_2v2' || match.matchType === 'tournament_3v3';
-
   if (!team1 || !team2) return null;
-
-  const modeConfig = getModeConfig(match.matchType);
-  const sizeLabel = modeConfig.label;
-  const tierColor = isTournament
-    ? 'text-warning'
-    : isTagTeam
-      ? 'text-[#f0a030]'
-      : getLeagueTierColor(match.teamBattleLeague || 'bronze');
-
-  const getRoundName = (round: number, maxRounds: number): string => {
-    const remainingRounds = maxRounds - round + 1;
-    if (remainingRounds === 1) return 'Finals';
-    if (remainingRounds === 2) return 'Semi-finals';
-    if (remainingRounds === 3) return 'Quarter-finals';
-    return `Round ${round}/${maxRounds}`;
-  };
-
-  const tierName = isTournament
-    ? (match.tournamentRound && match.maxRounds
-        ? `${match.tournamentName || 'Tournament'} • ${getRoundName(match.tournamentRound, match.maxRounds)}`
-        : match.tournamentName || 'Tournament')
-    : `${getLeagueTierName(match.teamBattleLeague || 'bronze')} ${modeConfig.tierPrefix}`;
 
   const isMyTeam1 = perspectiveTeamId != null
     ? team1.id === perspectiveTeamId
@@ -44,77 +20,25 @@ function TeamBattleMatchCard({ match, myUserId, perspectiveTeamId }: TeamBattleM
   const opponentTeam = isMyTeam1 ? team2 : team1;
 
   return (
-    <div
-      className={`
-        bg-surface-elevated border border-white/10 rounded-lg p-3 mb-1.5 min-h-[44px]
-        border-l-4 ${modeConfig.borderColor}
-        hover:bg-surface hover:border-primary/50
-        transition-all duration-150 ease-out
-        hover:-translate-y-0.5
-      `}
-    >
-      <div className="hidden lg:flex items-center gap-3">
-        <div className="flex-shrink-0 w-6 text-center text-base">{modeConfig.icon}</div>
-        <div className="flex-shrink-0 w-16">
-          <div className="text-xs font-bold px-1.5 py-0.5 rounded text-center bg-primary-dark/20 text-primary">
-            PENDING
-          </div>
-        </div>
-        <div className="flex-1 min-w-0">
-          <div className="flex flex-wrap items-center gap-2 mb-0.5">
-            <span className={`text-xs px-1.5 py-0.5 rounded font-semibold ${modeConfig.badgeColor}`}>
-              {sizeLabel}
-            </span>
-            <div className={`text-xs ${tierColor} truncate`}>{tierName}</div>
-          </div>
-          <div className="font-medium text-xs truncate">
-            <span className="text-primary">{myTeam.teamName}</span>
-            <span className="text-tertiary mx-1.5">vs</span>
-            <span className="text-foreground">{opponentTeam.teamName}</span>
-          </div>
-        </div>
-        <div className="flex-shrink-0 w-28 text-xs text-secondary">
-          {formatDateTime(match.scheduledFor)}
-        </div>
-        <div className="flex-shrink-0 w-20 text-center text-xs text-secondary">
-          {myTeam.combinedELO} vs {opponentTeam.combinedELO}
-        </div>
-        <div className="flex-shrink-0 w-6 text-center text-primary text-sm">→</div>
-      </div>
-
-      <div className="lg:hidden">
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-          <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-            <span className="text-base">{modeConfig.icon}</span>
-            <span className="text-xs font-bold px-1.5 py-0.5 rounded bg-primary-dark/20 text-primary">
-              PENDING
-            </span>
-            <span className={`text-xs px-1.5 py-0.5 rounded font-semibold ${modeConfig.badgeColor}`}>
-              {sizeLabel}
-            </span>
-          </div>
-          <div className="text-xs text-secondary whitespace-nowrap">
-            {formatDateTime(match.scheduledFor)}
-          </div>
-        </div>
-        <div className={`text-xs ${tierColor} mb-1.5 break-words`}>{tierName}</div>
-        <div className="mb-1.5 text-sm font-medium break-words">
+    <UpcomingMatchRow
+      event={{
+        type: match.matchType,
+        leagueTier: match.teamBattleLeague,
+        tournamentName: match.tournamentName,
+        round: match.tournamentRound,
+        maxRounds: match.maxRounds,
+      }}
+      status="pending"
+      scheduledFor={match.scheduledFor}
+      elo={{ mine: myTeam.combinedELO, theirs: opponentTeam.combinedELO }}
+      matchup={(
+        <>
           <span className="text-primary">{myTeam.teamName}</span>
           <span className="text-tertiary mx-1.5">vs</span>
           <span className="text-foreground">{opponentTeam.teamName}</span>
-        </div>
-        <div className="flex flex-wrap justify-between gap-2 text-xs">
-          <div>
-            <span className="text-tertiary">ELO: </span>
-            <span className="text-foreground">{myTeam.combinedELO}</span>
-          </div>
-          <div>
-            <span className="text-tertiary">vs </span>
-            <span className="text-foreground">{opponentTeam.combinedELO}</span>
-          </div>
-        </div>
-      </div>
-    </div>
+        </>
+      )}
+    />
   );
 }
 

@@ -441,7 +441,6 @@ describe('PasswordResetService — Property-Based Tests', () => {
 
         // Inspect the audit log create call
         const createCall = mockAuditLogCreate.mock.calls[0][0];
-        const payloadStr = JSON.stringify(createCall.data.payload);
         const fullDataStr = JSON.stringify(createCall.data);
 
         // Plaintext password must not appear anywhere in the audit log data

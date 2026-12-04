@@ -136,9 +136,9 @@ describe('SeasonControlPage', () => {
     expect(await screen.findByText('Human players')).toBeInTheDocument();
     expect(screen.getByText('Automatons')).toBeInTheDocument();
     expect(screen.getByText('Deleted; their results stay in the archive')).toBeInTheDocument();
-    // Human stables with no login this season are deleted, with their names.
+    // Human stables with no activity this season are deleted, with their names.
     const dormant = screen.getByTestId('rollover-dormant');
-    expect(within(dormant).getByText(/3 deleted: no login this season/)).toBeInTheDocument();
+    expect(within(dormant).getByText(/3 deleted: no activity this season/)).toBeInTheDocument();
     expect(within(dormant).getByText('Old Stable, Gone Stable, Quiet Stable')).toBeInTheDocument();
     expect(screen.getByText('Battles and summaries')).toBeInTheDocument();
     expect(screen.getByText('Ledger, audit and snapshots')).toBeInTheDocument();

@@ -1,5 +1,5 @@
 /**
- * KPI cards: three login-based human-player counts (with trends vs about seven
+ * KPI cards: three activity-based human-player counts (with trends vs about seven
  * days ago) and battle-ready robots for the current filter.
  */
 import type { ReactNode } from 'react';
@@ -62,7 +62,7 @@ export function KpiRow({ kpis, loading, error }: KpiRowProps): ReactNode {
         />
       </div>
       <p className="mt-2 text-xs text-tertiary">
-        Player counts are human stables (logins). Robots follow the filter.
+        Player counts are human stables; activity is the latest login, purchase or manual repair. Robots follow the filter.
       </p>
     </section>
   );

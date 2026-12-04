@@ -6,6 +6,7 @@ import cors from 'cors';
 import dotenv from 'dotenv';
 import weaponsRoutes from '../src/routes/weapons';
 import { createTestUser, deleteTestUser } from './testHelpers';
+import type { User } from '../generated/prisma';
 
 dotenv.config();
 
@@ -18,7 +19,7 @@ app.use('/api/weapons', weaponsRoutes);
 
 describe('Weapons Routes', () => {
   const testUserIds: number[] = [];
-  let testUser: any;
+  let testUser: User;
   let authToken: string;
 
   beforeAll(async () => {

@@ -7,6 +7,7 @@ import dotenv from 'dotenv';
 import authRoutes from '../src/routes/auth';
 import userRoutes from '../src/routes/user';
 import { errorHandler } from '../src/middleware/errorHandler';
+import type { User } from '../generated/prisma';
 
 dotenv.config();
 
@@ -25,7 +26,7 @@ app.use(errorHandler);
 
 describe('Authentication Endpoints', () => {
   let testUserIds: number[] = [];
-  let testUser: any;
+  let testUser: User;
   const testPassword = 'testpass123';
 
   beforeAll(async () => {

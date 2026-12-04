@@ -308,7 +308,7 @@ describe('Tag Team Battle Log Completeness Property Tests', () => {
           expect(battle).not.toBeNull();
           expect(readBattleLogFixture(battle!)).not.toBeNull();
 
-          const battleLog = readBattleLogFixture(battle!) as any;
+          const battleLog = readBattleLogFixture(battle!)!;
           expect(battleLog.events).toBeDefined();
           expect(Array.isArray(battleLog.events)).toBe(true);
 
@@ -462,12 +462,12 @@ describe('Tag Team Battle Log Completeness Property Tests', () => {
           expect(battle).not.toBeNull();
           expect(readBattleLogFixture(battle!)).not.toBeNull();
 
-          const battleLog = readBattleLogFixture(battle!) as any;
+          const battleLog = readBattleLogFixture(battle!)!;
           expect(battleLog.events).toBeDefined();
           expect(Array.isArray(battleLog.events)).toBe(true);
 
           // Property 2: Tag-out events should have reason field (Requirement 7.2)
-          const tagOutEvents = battleLog.events.filter((e: any) => e.type === 'tag_out');
+          const tagOutEvents = battleLog.events.filter((e) => e.type === 'tag_out');
           
           for (const tagOutEvent of tagOutEvents) {
             expect(tagOutEvent.reason).toBeDefined();
@@ -621,12 +621,12 @@ describe('Tag Team Battle Log Completeness Property Tests', () => {
           expect(battle).not.toBeNull();
           expect(readBattleLogFixture(battle!)).not.toBeNull();
 
-          const battleLog = readBattleLogFixture(battle!) as any;
+          const battleLog = readBattleLogFixture(battle!)!;
           expect(battleLog.events).toBeDefined();
           expect(Array.isArray(battleLog.events)).toBe(true);
 
           // Property 3: Tag-in events should include reserve robot state (Requirement 7.3)
-          const tagInEvents = battleLog.events.filter((e: any) => e.type === 'tag_in');
+          const tagInEvents = battleLog.events.filter((e) => e.type === 'tag_in');
           
           for (const tagInEvent of tagInEvents) {
             expect(tagInEvent.timestamp).toBeDefined();
@@ -636,7 +636,7 @@ describe('Tag Team Battle Log Completeness Property Tests', () => {
             expect(tagInEvent.message).toBeDefined();
             // The message should contain information about the robot's state
             expect(typeof tagInEvent.message).toBe('string');
-            expect(tagInEvent.message.length).toBeGreaterThan(0);
+            expect(String(tagInEvent.message).length).toBeGreaterThan(0);
           }
 
           // Clean up
@@ -781,19 +781,18 @@ describe('Tag Team Battle Log Completeness Property Tests', () => {
           expect(battle).not.toBeNull();
           expect(readBattleLogFixture(battle!)).not.toBeNull();
 
-          const battleLog = readBattleLogFixture(battle!) as any;
+          const battleLog = readBattleLogFixture(battle!)!;
           expect(battleLog.events).toBeDefined();
           expect(Array.isArray(battleLog.events)).toBe(true);
 
           // Property 4: Tag transition events should have combat messages (Requirement 7.6)
-          const tagTransitionEvents = battleLog.events.filter(
-            (e: any) => e.type === 'tag_out' || e.type === 'tag_in'
+          const tagTransitionEvents = battleLog.events.filter((e) => e.type === 'tag_out' || e.type === 'tag_in'
           );
           
           for (const event of tagTransitionEvents) {
             expect(event.message).toBeDefined();
             expect(typeof event.message).toBe('string');
-            expect(event.message.length).toBeGreaterThan(0);
+            expect(String(event.message).length).toBeGreaterThan(0);
             // Message should be descriptive (not just empty or placeholder)
             expect(event.message).not.toBe('');
           }
@@ -940,7 +939,7 @@ describe('Tag Team Battle Log Completeness Property Tests', () => {
           expect(battle).not.toBeNull();
           expect(readBattleLogFixture(battle!)).not.toBeNull();
 
-          const battleLog = readBattleLogFixture(battle!) as any;
+          const battleLog = readBattleLogFixture(battle!)!;
           
           // Property 5: Battle log should have proper structure
           expect(battleLog.events).toBeDefined();

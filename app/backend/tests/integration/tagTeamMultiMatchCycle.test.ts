@@ -14,12 +14,13 @@ import prisma from '../../src/lib/prisma';
 import { createTagTeamFixture, clearTagTeamCompetition } from '../helpers/tagTeam';
 import { runTagTeamMatchmaking } from '../../src/services/tag-team/tagTeamMatchmakingService';
 import { executeScheduledTagTeamBattles } from '../../src/services/tag-team/tagTeamBattleOrchestrator';
+import type { Robot, TeamBattle, User, Weapon } from '../../generated/prisma';
 
 describe('Tag Team Multi-Match Cycle Integration Test', () => {
   let testUserIds: number[] = [];
   let testRobotIds: number[] = [];
   let testTeamIds: number[] = [];
-  let weapon: any;
+  let weapon: Weapon;
 
   beforeAll(async () => {
     await prisma.$connect();
@@ -36,10 +37,11 @@ describe('Tag Team Multi-Match Cycle Integration Test', () => {
     });
 
     // Get a weapon for robots
-    weapon = await prisma.weapon.findFirst();
-    if (!weapon) {
+    const found = await prisma.weapon.findFirst();
+    if (!found) {
       throw new Error('No weapons found. Run seed first.');
     }
+    weapon = found;
   });
 
   afterEach(async () => {
@@ -113,9 +115,9 @@ describe('Tag Team Multi-Match Cycle Integration Test', () => {
     // Step 1: Create test users and robots
     console.log('[Test] Step 1: Creating test users and robots...');
     
-    const testUsers: any[] = [];
-    const testRobots: any[] = [];
-    const testTeams: any[] = [];
+    const testUsers: User[] = [];
+    const testRobots: Robot[] = [];
+    const testTeams: TeamBattle[] = [];
 
     // Create 2 test users
     for (let i = 0; i < 2; i++) {

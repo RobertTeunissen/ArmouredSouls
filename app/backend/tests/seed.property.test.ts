@@ -18,6 +18,10 @@ afterAll(() => {
  * Mock Prisma client that tracks all operations for idempotence verification.
  * Each "table" is an in-memory map keyed by the upsert key.
  */
+/** A stored row and the Prisma call arguments the mock reads. */
+type Row = Record<string, unknown>;
+interface CallArgs { where: Row; data: Row; update: Row; create: Row }
+
 function createMockPrisma() {
   const stores: Record<string, Map<string, Record<string, unknown>>> = {
     weapon: new Map(),
@@ -31,13 +35,13 @@ function createMockPrisma() {
 
   return {
     weapon: {
-      findFirst: async ({ where }: any) => stores.weapon.get(where.name) || null,
-      create: async ({ data }: any) => {
+      findFirst: async ({ where }: Pick<CallArgs, 'where'>) => stores.weapon.get(String(where.name)) || null,
+      create: async ({ data }: Pick<CallArgs, 'data'>) => {
         const record = { ...data, id: autoId++ };
-        stores.weapon.set(data.name, record);
+        stores.weapon.set(String(data.name), record);
         return record;
       },
-      update: async ({ where, data }: any) => {
+      update: async ({ where, data }: Pick<CallArgs, 'where' | 'data'>) => {
         const existing = [...stores.weapon.values()].find(r => r.id === where.id);
         if (existing) {
           const updated = { ...existing, ...data };
@@ -48,8 +52,8 @@ function createMockPrisma() {
       },
     },
     user: {
-      upsert: async ({ where, update, create }: any) => {
-        const key = where.username;
+      upsert: async ({ where, update, create }: Pick<CallArgs, 'where' | 'update' | 'create'>) => {
+        const key = String(where.username);
         const existing = stores.user.get(key);
         if (existing) {
           const updated = { ...existing, ...update };
@@ -62,11 +66,11 @@ function createMockPrisma() {
       },
     },
     weaponInventory: {
-      findFirst: async ({ where }: any) => {
+      findFirst: async ({ where }: Pick<CallArgs, 'where'>) => {
         const key = `${where.userId}-${where.weaponId}`;
         return stores.weaponInventory.get(key) || null;
       },
-      create: async ({ data }: any) => {
+      create: async ({ data }: Pick<CallArgs, 'data'>) => {
         const key = `${data.userId}-${data.weaponId}`;
         const record = { ...data, id: autoId++ };
         stores.weaponInventory.set(key, record);
@@ -74,17 +78,17 @@ function createMockPrisma() {
       },
     },
     robot: {
-      findFirst: async ({ where }: any) => {
+      findFirst: async ({ where }: Pick<CallArgs, 'where'>) => {
         const key = `${where.userId}-${where.name}`;
         return stores.robot.get(key) || null;
       },
-      create: async ({ data }: any) => {
+      create: async ({ data }: Pick<CallArgs, 'data'>) => {
         const key = `${data.userId}-${data.name}`;
         const record = { ...data, id: autoId++ };
         stores.robot.set(key, record);
         return record;
       },
-      update: async ({ where, data }: any) => {
+      update: async ({ where, data }: Pick<CallArgs, 'where' | 'data'>) => {
         const existing = [...stores.robot.values()].find(r => r.id === where.id);
         if (existing) {
           const key = `${existing.userId}-${existing.name}`;
@@ -96,7 +100,7 @@ function createMockPrisma() {
       },
     },
     cycleMetadata: {
-      upsert: async ({ where, update, create }: any) => {
+      upsert: async ({ where, update, create }: Pick<CallArgs, 'where' | 'update' | 'create'>) => {
         const key = String(where.id);
         const existing = stores.cycleMetadata.get(key);
         if (existing) {

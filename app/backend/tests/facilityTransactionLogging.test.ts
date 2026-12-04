@@ -62,7 +62,7 @@ describe('Facility Transaction Logging', () => {
     expect(event.userId).toBe(testUserId);
     expect(event.cycleNumber).toBe(testCycleNumber);
     
-    const payload = event.payload as any;
+    const payload = event.payload as Record<string, unknown>;
     expect(payload.facilityType).toBe(testFacilityType);
     expect(payload.oldLevel).toBe(0);
     expect(payload.newLevel).toBe(1);
@@ -100,7 +100,7 @@ describe('Facility Transaction Logging', () => {
     expect(event.userId).toBe(testUserId);
     expect(event.cycleNumber).toBe(testCycleNumber);
     
-    const payload = event.payload as any;
+    const payload = event.payload as Record<string, unknown>;
     expect(payload.facilityType).toBe(testFacilityType);
     expect(payload.oldLevel).toBe(1);
     expect(payload.newLevel).toBe(2);
@@ -132,7 +132,7 @@ describe('Facility Transaction Logging', () => {
     });
 
     expect(events.length).toBe(1);
-    const payload = events[0].payload as any;
+    const payload = events[0].payload as Record<string, unknown>;
     
     // Verify all required fields are present
     expect(payload).toHaveProperty('facilityType');

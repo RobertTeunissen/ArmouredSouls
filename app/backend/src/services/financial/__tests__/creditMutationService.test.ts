@@ -22,6 +22,7 @@ import { lockUserForSpending } from '../../../lib/creditGuard';
 import { withAuditSequence } from '../../common/auditSequence';
 import { FinancialError, FinancialErrorCode } from '../../../errors';
 import { applyCreditMutation, applyCreditMutationInTransaction } from '../creditMutationService';
+import { buildRepairBreakdown } from '../financialBreakdowns';
 
 const mockLockUser = lockUserForSpending as jest.MockedFunction<typeof lockUserForSpending>;
 const mockWithAuditSequence = withAuditSequence as jest.MockedFunction<typeof withAuditSequence>;
@@ -98,6 +99,33 @@ describe('Credit_Mutation_Service', () => {
       expect.any(Function),
       { timeout: 30_000 },
     );
+  });
+
+  it('records a manual repair as player activity (lastPurchaseAt), but not an automatic one', async () => {
+    const at = new Date('2026-12-02T10:00:00Z');
+    const repair = (repairType: 'manual' | 'automatic') => {
+      const amount = repairType === 'manual' ? -50 : -100;
+      const sourceEventId = `repair:1:robot:5:${repairType}`;
+      return {
+        ...input,
+        robotId: 5,
+        amount,
+        description: 'Repair',
+        financialEventId: sourceEventId,
+        transactionType: 'repair_cost' as const,
+        timestamp: at,
+        breakdown: buildRepairBreakdown({
+          sourceEventId, amount, repairType, robotId: 5, baseQuote: 100, damageRepaired: 10, repairBayLevel: 0,
+          activeRobotCount: 1, repairBayDiscountPercent: 0, manualRepairDiscountPercent: repairType === 'manual' ? 50 : 0,
+          quoteBeforeManualDiscount: 100,
+        }),
+      };
+    };
+
+    await applyCreditMutation(repair('manual'));
+    expect(mockTx.user.update).toHaveBeenLastCalledWith({ where: { id: 2 }, data: { currency: 950, lastPurchaseAt: at } });
+    await applyCreditMutation(repair('automatic'));
+    expect(mockTx.user.update).toHaveBeenLastCalledWith({ where: { id: 2 }, data: { currency: 900 } });
   });
 
   it('should use the paired writer inside an existing transaction without a rollout dependency', async () => {

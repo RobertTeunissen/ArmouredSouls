@@ -271,7 +271,7 @@ describe('Weapon Properties — Stat Validation', () => {
             typeCounts[w.weaponType] = (typeCounts[w.weaponType] || 0) + 1;
           }
 
-          for (const [type, count] of Object.entries(typeCounts)) {
+          for (const count of Object.values(typeCounts)) {
             const percentage = count / columnWeapons.length;
             expect(percentage).toBeLessThanOrEqual(0.6);
           }

@@ -68,8 +68,8 @@ describe('Property 3: Credit Change Audit Trail', () => {
           });
 
           const sumOfChanges = events.reduce((sum, e) => {
-            const payload = e.payload as any;
-            return sum + payload.amount;
+            const payload = e.payload as Record<string, unknown>;
+            return sum + (payload.amount as number);
           }, 0);
 
           const expectedDelta = currentBalance - startingBalance;
@@ -183,10 +183,10 @@ describe('Property 3: Credit Change Audit Trail', () => {
           });
 
           for (let i = 1; i < events.length; i++) {
-            const prevPayload = events[i - 1].payload as any;
-            const currPayload = events[i].payload as any;
+            const prevPayload = events[i - 1].payload as Record<string, unknown>;
+            const currPayload = events[i].payload as Record<string, unknown>;
 
-            const expectedBalance = prevPayload.newBalance + currPayload.amount;
+            const expectedBalance = (prevPayload.newBalance as number) + (currPayload.amount as number);
             expect(currPayload.newBalance).toBe(expectedBalance);
           }
         }
@@ -257,8 +257,8 @@ describe('Property 3: Credit Change Audit Trail', () => {
             });
 
             const sumOfChanges = events.reduce((sum, e) => {
-              const payload = e.payload as any;
-              return sum + payload.amount;
+              const payload = e.payload as Record<string, unknown>;
+              return sum + (payload.amount as number);
             }, 0);
 
             expect(sumOfChanges).toBe(expectedDelta);
@@ -331,8 +331,8 @@ describe('Property 3: Credit Change Audit Trail', () => {
             });
 
             const sumOfChanges = events.reduce((sum, e) => {
-              const payload = e.payload as any;
-              return sum + payload.amount;
+              const payload = e.payload as Record<string, unknown>;
+              return sum + (payload.amount as number);
             }, 0);
 
             expect(sumOfChanges).toBe(expectedDelta);
@@ -383,7 +383,7 @@ describe('Property 3: Credit Change Audit Trail', () => {
               userId,
               change.amount,
               currentBalance,
-              change.source as any
+              change.source as never
             );
           }
 
@@ -400,7 +400,7 @@ describe('Property 3: Credit Change Audit Trail', () => {
           expect(events.length).toBe(changes.length);
 
           for (let i = 0; i < events.length; i++) {
-            const payload = events[i].payload as any;
+            const payload = events[i].payload as Record<string, unknown>;
             expect(payload.source).toBe(changes[i].source);
             expect(payload.amount).toBe(changes[i].amount);
           }

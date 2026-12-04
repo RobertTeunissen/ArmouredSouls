@@ -4,14 +4,16 @@
  *
  * Unlocks are season-scoped (the rollover deletes every `user_achievements`
  * row), so every row read here belongs to the current season. For players
- * the rate is out of the human stables that logged in since the season
- * started; dormant accounts would otherwise drag every rate down. Read-only.
+ * the rate is out of the human stables active since the season started (not
+ * dormant, `utils/playerActivity.ts`); dormant accounts would otherwise drag
+ * every rate down. Read-only.
  */
 import prisma from '../../../lib/prisma';
 import { ACHIEVEMENTS, type AchievementDefinition } from '../../../config/achievements';
 import { buildStableScopeFilter } from '../../../utils/stableScope';
 import { getCurrentSeason } from '../../season/seasonService';
 import { isDormant, seasonStartedAt } from '../../season/dormantStables';
+import type { ActivityFacts } from '../../../utils/playerActivity';
 import type {
   AchievementAnalytics,
   AchievementAnalyticsRow,
@@ -20,10 +22,8 @@ import type {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-export interface AchievementStable {
+export interface AchievementStable extends ActivityFacts {
   id: number;
-  lastLoginAt: Date | null;
-  createdAt: Date;
 }
 
 export interface AchievementUnlock {
@@ -109,7 +109,7 @@ export async function getAchievementAnalytics(stables: AchievementStableScope): 
   const season = await getCurrentSeason();
   const [startedAt, users, unlocks] = await Promise.all([
     seasonStartedAt(season.seasonNumber),
-    prisma.user.findMany({ where: userFilter, select: { id: true, lastLoginAt: true, createdAt: true } }),
+    prisma.user.findMany({ where: userFilter, select: { id: true, lastLoginAt: true, lastPurchaseAt: true, createdAt: true } }),
     prisma.userAchievement.findMany({ where: { user: userFilter }, select: { userId: true, achievementId: true, unlockedAt: true } }),
   ]);
   return summarizeAchievements({ stables, catalogue: ACHIEVEMENTS, users, unlocks, seasonNumber: season.seasonNumber, startedAt });

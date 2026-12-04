@@ -176,15 +176,15 @@ describe('Integration Test: Complete Daily Cycle', () => {
     expect(battleWithLog).toBeDefined();
     expect(readBattleLogFixture(battleWithLog!)).not.toBeNull();
     
-    const battleLog = readBattleLogFixture(battleWithLog!) as any;
+    const battleLog = readBattleLogFixture(battleWithLog!)!;
     expect(battleLog.events).toBeDefined();
     expect(Array.isArray(battleLog.events)).toBe(true);
     expect(battleLog.events.length).toBeGreaterThan(0);
     console.log(`Battle log has ${battleLog.events.length} events`);
 
     // Verify battle log structure
-    const hasStartEvent = battleLog.events.some((e: any) => e.type === 'battle_start');
-    const hasEndEvent = battleLog.events.some((e: any) => e.type === 'battle_end');
+    const hasStartEvent = battleLog.events.some((e) => e.type === 'battle_start');
+    const hasEndEvent = battleLog.events.some((e) => e.type === 'battle_end');
 
     expect(hasStartEvent).toBe(true);
     expect(hasEndEvent).toBe(true);
@@ -210,7 +210,7 @@ describe('Integration Test: Complete Daily Cycle', () => {
 
     // Run matchmaking
     const scheduledFor = new Date(Date.now() + 24 * 60 * 60 * 1000);
-    const matchesCreated = await runMatchmaking(scheduledFor);
+    await runMatchmaking(scheduledFor);
 
     // Check if any matches involve bye-robot
     const byeMatches = await prisma.scheduledMatch.findMany({
@@ -224,7 +224,7 @@ describe('Integration Test: Complete Daily Cycle', () => {
       console.log(`${byeMatches.length} bye-robot matches created`);
 
       // Execute battles
-      const battleResult = await executeScheduledBattles(scheduledFor);
+      await executeScheduledBattles(scheduledFor);
 
       // Find bye-robot battles
       const byeBattles = await prisma.battle.findMany({

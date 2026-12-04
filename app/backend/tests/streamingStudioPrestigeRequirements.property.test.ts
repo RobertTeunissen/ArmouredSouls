@@ -21,6 +21,7 @@ import { createTestUser, deleteTestUser } from './testHelpers';
 import { getFacilityConfig } from '../src/config/facilities';
 import { errorHandler } from '../src/middleware/errorHandler';
 import { useFinancialCaptureTestEnvironment } from './financialCaptureTestHelper';
+import type { User } from '../generated/prisma';
 
 useFinancialCaptureTestEnvironment();
 
@@ -73,7 +74,7 @@ const PRESTIGE_REQUIREMENTS = [0, 0, 0, 1000, 3000, 5000, 10000, 15000, 25000, 5
 const SETUP_CURRENCY = 2_000_000_000;
 
 describe('Property 9: Streaming Studio Prestige Requirements', () => {
-  let testUser: any;
+  let testUser: User;
   let authToken: string;
 
   beforeAll(async () => {
@@ -109,26 +110,6 @@ describe('Property 9: Streaming Studio Prestige Requirements', () => {
       await deleteTestUser(testUser.id);
     }
   });
-
-  /**
-   * Helper function to upgrade facility to a specific level
-   */
-  async function upgradeFacilityToLevel(targetLevel: number, userPrestige: number): Promise<void> {
-    // Set user prestige
-    await prisma.user.update({
-      where: { id: testUser.id },
-      data: { prestige: userPrestige },
-    });
-
-    // Upgrade facility level by level
-    for (let i = 0; i < targetLevel; i++) {
-      await request(server)
-        .post('/api/facility/upgrade')
-        .set('Authorization', `Bearer ${authToken}`)
-        .set('Idempotency-Key', `test-${Date.now()}-${Math.random().toString(36).slice(2)}`)
-        .send({ facilityType: 'streaming_studio' });
-    }
-  }
 
   /**
    * Property 9: For any Streaming Studio upgrade to level L, the system should

@@ -253,7 +253,7 @@ describe('Notification Service Property Tests', () => {
           const results = await dispatchNotification(message, integrations);
 
           // Every integration's send() must have been called exactly once
-          spies.forEach((spy, index) => {
+          spies.forEach((spy) => {
             expect(spy).toHaveBeenCalledTimes(1);
             expect(spy).toHaveBeenCalledWith(message);
           });

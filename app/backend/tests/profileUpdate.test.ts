@@ -7,6 +7,7 @@ import dotenv from 'dotenv';
 import jwt from 'jsonwebtoken';
 import userRoutes from '../src/routes/user';
 import { errorHandler } from '../src/middleware/errorHandler';
+import type { User } from '../generated/prisma';
 
 dotenv.config();
 
@@ -25,7 +26,7 @@ app.use(errorHandler);
 
 describe('Profile Update Endpoint', () => {
   const testUserIds: number[] = [];
-  let testUser: any;
+  let testUser: User;
   let authToken: string;
   const testUsername = `testuser_${Date.now()}`;
   const testPassword = 'TestPass123';

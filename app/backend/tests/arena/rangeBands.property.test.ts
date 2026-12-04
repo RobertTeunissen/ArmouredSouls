@@ -39,8 +39,6 @@ const ALL_BANDS: RangeBand[] = ['melee', 'short', 'mid', 'long'];
 const arbDistance = (): fc.Arbitrary<number> =>
   fc.double({ min: 0, max: 1e4, noNaN: true, noDefaultInfinity: true });
 
-/** Arbitrary for a weapon with any range band */
-const arbWeapon = (): fc.Arbitrary<WeaponLike> =>
   fc.record({
     name: fc.string({ minLength: 1, maxLength: 30 }),
     rangeBand: fc.constantFrom(...ALL_BANDS),
@@ -53,8 +51,6 @@ const arbMeleeWeapon = (): fc.Arbitrary<WeaponLike> =>
     rangeBand: fc.constant('melee' as RangeBand),
   });
 
-/** Arbitrary for a shield weapon (shields have melee rangeBand) */
-const arbShieldWeapon = (): fc.Arbitrary<WeaponLike> =>
   fc.record({
     name: fc.oneof(
       fc.constant('Light Shield'),

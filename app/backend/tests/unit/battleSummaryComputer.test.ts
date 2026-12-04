@@ -39,7 +39,7 @@ function makeAttackEvent(
   };
 }
 
-function makeBasicInput(events: any[], overrides: Partial<BattleSummaryInput> = {}): BattleSummaryInput {
+function makeBasicInput(events: BattleSummaryInput['events'], overrides: Partial<BattleSummaryInput> = {}): BattleSummaryInput {
   return {
     events,
     duration: 30,
@@ -221,7 +221,7 @@ describe('battleSummaryComputer', () => {
     it('should never throw — returns null on malformed input', () => {
       // Pass completely invalid input to trigger the catch block
       const badInput = {
-        events: [{ invalid: true }] as any,
+        events: [{ invalid: true }] as unknown as BattleSummaryInput['events'],
         duration: -1,
         battleType: 'unknown',
         robotMaxHP: {},

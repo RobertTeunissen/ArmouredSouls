@@ -32,16 +32,21 @@ function makeWeapon(overrides: Record<string, unknown> = {}): Record<string, unk
   };
 }
 
+/** The robot fields these modules read; the rest of the Prisma row is not needed. */
+function partialRobot(fields: Record<string, unknown>): RobotCombatState['robot'] {
+  return fields as unknown as RobotCombatState['robot'];
+}
+
 function makeState(overrides: Partial<RobotCombatState> = {}): RobotCombatState {
   return {
-    robot: {
+    robot: partialRobot({
       loadoutType: 'single',
       stance: 'balanced',
-      mainWeapon: { weapon: makeWeapon() } as any,
+      mainWeapon: { weapon: makeWeapon() },
       offhandWeapon: null,
       threatAnalysis: 25,
       combatAlgorithms: 25,
-    } as any,
+    }),
     currentHP: 100,
     maxHP: 100,
     currentShield: 50,
@@ -98,7 +103,7 @@ const arbBand = (): fc.Arbitrary<RangeBand> => fc.constantFrom(...BANDS);
 function withMainBand(state: RobotCombatState, rangeBand: RangeBand): RobotCombatState {
   return {
     ...state,
-    robot: { ...state.robot, mainWeapon: { weapon: makeWeapon({ rangeBand }) } } as any,
+    robot: partialRobot({ ...state.robot, mainWeapon: { weapon: makeWeapon({ rangeBand }) } }),
   };
 }
 

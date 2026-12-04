@@ -51,7 +51,9 @@ describe('ByeMatchCard', () => {
     );
 
     expect(screen.getAllByText('BYE').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('1v1').length).toBeGreaterThan(0);
+    // Same labelling as the battle cards: the event, then its detail (the tier).
+    expect(screen.getAllByText('1v1 League').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Bronze').length).toBeGreaterThan(0);
     expect(screen.getAllByText('IronClaw').length).toBeGreaterThan(0);
     expect(screen.getAllByText('No opponent — walkover').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Expected bye reward: ₡25').length).toBeGreaterThan(0);
@@ -73,7 +75,8 @@ describe('ByeMatchCard', () => {
     );
 
     expect(screen.getAllByText('Awarded bye reward: ₡40').length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Spring Cup/).length).toBeGreaterThan(0);
+    // Custom tournament names stay whole; the round uses the battle cards' names.
+    expect(screen.getAllByText('Spring Cup • Quarter-finals').length).toBeGreaterThan(0);
 
     rerender(
       <ByeMatchCard
@@ -94,7 +97,7 @@ describe('ByeMatchCard', () => {
     rerender(
       <ByeMatchCard match={makeMatch('grand_melee')} subject={ffaSubject} />,
     );
-    expect(screen.getAllByText('Melee').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Grand Melee').length).toBeGreaterThan(0);
     expect(screen.getAllByText('IronClaw').length).toBeGreaterThan(0);
   });
 });

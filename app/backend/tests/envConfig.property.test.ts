@@ -240,7 +240,7 @@ describe('Environment Config Loading - Property Tests', () => {
     beforeEach(() => {
       mockExit = jest.spyOn(process, 'exit').mockImplementation((() => {
         throw new Error('process.exit called');
-      }) as any);
+      }) as typeof process.exit);
       mockConsoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
     });
 
@@ -543,7 +543,7 @@ describe('Environment Config Loading - Property Tests', () => {
     test('DATABASE_URL validation fails in production when not set', () => {
       const mockExit = jest.spyOn(process, 'exit').mockImplementation((() => {
         throw new Error('process.exit called');
-      }) as any);
+      }) as typeof process.exit);
       const mockConsoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
 
       delete process.env.DATABASE_URL;

@@ -73,7 +73,7 @@ describe('AchievementAnalyticsPage', () => {
     renderPage();
 
     expect(await screen.findByTestId('achievement-scope')).toHaveTextContent(
-      'This season · 26 active players (logged in since 1 Aug) of 87 accounts · rates are of active players',
+      'This season · 26 active players (active since 1 Aug) of 87 accounts · rates are of active players',
     );
     expect(calls()[0]?.[1]?.params).toEqual({ stables: 'players' });
     expect(screen.getByRole('button', { name: 'Players' })).toHaveAttribute('aria-pressed', 'true');

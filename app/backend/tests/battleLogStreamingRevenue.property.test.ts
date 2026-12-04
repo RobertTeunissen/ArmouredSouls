@@ -12,7 +12,7 @@
  */
 
 import fc from 'fast-check';
-import { Prisma } from '../generated/prisma';
+import { Prisma, type User } from '../generated/prisma';
 import prisma from '../src/lib/prisma';
 import request from 'supertest';
 import express from 'express';
@@ -157,7 +157,7 @@ async function createBattleWithStreamingRevenue(
 }
 
 describe('Property 13: Battle Log Contains Streaming Revenue Data', () => {
-  let testUser: any;
+  let testUser: User;
   let authToken: string;
 
   beforeAll(async () => {

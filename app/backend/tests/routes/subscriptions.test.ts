@@ -9,7 +9,7 @@
  */
 
 import request from 'supertest';
-import express from 'express';
+import express, { type NextFunction, type Request, type Response } from 'express';
 import { errorHandler } from '../../src/middleware/errorHandler';
 
 // ── Mocks ────────────────────────────────────────────────────────────
@@ -63,14 +63,14 @@ jest.mock('../../src/services/subscription/rosterEligibilityFilter', () => ({
 let mockUser: { userId: number; username: string; role: string } | null = null;
 jest.mock('../../src/middleware/auth', () => ({
   __esModule: true,
-  authenticateToken: (req: any, res: any, next: any) => {
+  authenticateToken: (req: Request & { user?: typeof mockUser }, res: Response, next: NextFunction) => {
     if (!mockUser) {
       return res.status(401).json({ error: 'Access token required' });
     }
     req.user = mockUser;
     next();
   },
-  requireAdmin: (req: any, res: any, next: any) => {
+  requireAdmin: (req: Request & { user?: typeof mockUser }, res: Response, next: NextFunction) => {
     if (!req.user) {
       return res.status(401).json({ error: 'Authentication required' });
     }

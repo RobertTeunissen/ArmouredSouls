@@ -122,7 +122,7 @@ describe('EventLogger Service', () => {
       // Use testCycleNumber from beforeEach
 
       await expect(
-        eventLogger.logEvent(testCycleNumber, EventType.CYCLE_START, null as any)
+        eventLogger.logEvent(testCycleNumber, EventType.CYCLE_START, null as never)
       ).rejects.toThrow('Invalid payload');
     });
   });
@@ -172,7 +172,7 @@ describe('EventLogger Service', () => {
       // Use testCycleNumber from beforeEach
       const events = [
         { eventType: EventType.CYCLE_START, payload: { step: 1 } },
-        { eventType: EventType.CYCLE_STEP_COMPLETE, payload: null as any },
+        { eventType: EventType.CYCLE_STEP_COMPLETE, payload: null as never },
       ];
 
       await expect(

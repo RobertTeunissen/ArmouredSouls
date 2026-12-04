@@ -1,26 +1,28 @@
 /**
  * Human-player activity counts for the admin dashboard.
  *
- * Activity is login-based: `users.last_login_at` is written at password login,
- * and JWTs expire after 24 h with no refresh, so it is at most a day stale.
- * Generated bots and Automatons never log in, so these counts are always over
- * human stables (`realUserFilter()`), whatever the dashboard filter is.
+ * Activity is the latest of last login, last player action on the ledger
+ * (purchase, sale, upgrade, manual repair) and registration
+ * (`utils/playerActivity.ts`): sign-ins last 30 days on ACC, so logins alone
+ * miss most active players. These counts are always over human stables
+ * (`realUserFilter()`), whatever the dashboard filter is.
  */
 import prisma from '../../lib/prisma';
 import type { Prisma } from '../../../generated/prisma';
 import { realUserFilter } from '../../utils/realUserFilter';
+import { activeSinceWhere, inactiveBeforeWhere } from '../../utils/playerActivity';
 import { INACTIVE_PLAYER_AFTER_MS, PLAYER_ACTIVITY_WINDOW_MS } from './adminThresholds';
 
 export interface HumanPlayerActivityCounts {
   /** Every human stable. */
   total: number;
-  /** Logged in within the last 7 days. */
+  /** Active (login, player action or registration) within the last 7 days. */
   active7d: number;
   /** Registered within the last 7 days. */
   new7d: number;
   /** Registered in the 7 days before that: `[now − 14d, now − 7d)`. */
   newPrevious7d: number;
-  /** Last login (or registration, if never logged in) more than 3 days ago. */
+  /** Last activity more than 3 days ago. */
   inactive3d: number;
 }
 
@@ -33,20 +35,10 @@ export function buildHumanActivityWhere(now: Date): Record<keyof HumanPlayerActi
 
   return {
     total: human,
-    active7d: { AND: [human, { lastLoginAt: { gte: windowStart } }] },
+    active7d: { AND: [human, activeSinceWhere(windowStart)] },
     new7d: { AND: [human, { createdAt: { gte: windowStart } }] },
     newPrevious7d: { AND: [human, { createdAt: { gte: previousWindowStart, lt: windowStart } }] },
-    inactive3d: {
-      AND: [
-        human,
-        {
-          OR: [
-            { lastLoginAt: { lt: inactiveBefore } },
-            { lastLoginAt: null, createdAt: { lt: inactiveBefore } },
-          ],
-        },
-      ],
-    },
+    inactive3d: { AND: [human, inactiveBeforeWhere(inactiveBefore)] },
   };
 }
 

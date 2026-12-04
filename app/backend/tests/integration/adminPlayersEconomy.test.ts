@@ -72,7 +72,8 @@ beforeAll(async () => {
   await prisma.season.update({ where: { seasonNumber }, data: { startedAt: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000) } });
 
   player = await user('player');
-  lowPlayer = await user('low', { currency: 4_000, lastLoginAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000) });
+  // Registered long ago: registration counts as activity too.
+  lowPlayer = await user('low', { currency: 4_000, lastLoginAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000), createdAt: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000) });
   automaton = await user('auto', { stableType: 'automaton' });
 
   const robot = await prisma.robot.create({ data: { userId: player, name: `${TAG}_robot`, currentHP: 80, maxHP: 100, currentShield: 0, maxShield: 0, battleReadiness: 80 } });

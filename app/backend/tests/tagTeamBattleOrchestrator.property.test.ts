@@ -295,7 +295,6 @@ describe('Tag Team Battle Orchestrator - Property Tests', () => {
           (team1Wins) => {
             if (team1Wins) {
               // Team 1 wins: team 1 has robot up, team 2 both down
-              const team1ActiveHP = 50;
               const team2ActiveHP = 0;
               const team2ReserveHP = 0;
 
@@ -308,7 +307,6 @@ describe('Tag Team Battle Orchestrator - Property Tests', () => {
               // Team 2 wins: team 2 has robot up, team 1 both down
               const team1ActiveHP = 0;
               const team1ReserveHP = 0;
-              const team2ActiveHP = 50;
 
               const team1BothDown = team1ActiveHP <= 0 && team1ReserveHP <= 0;
               expect(team1BothDown).toBe(true);
@@ -335,7 +333,7 @@ describe('Tag Team Battle Orchestrator - Property Tests', () => {
           fc.integer({ min: 300, max: 600 }), // battle duration (≥ time limit)
           fc.integer({ min: 1, max: 100 }), // team1 active HP
           fc.integer({ min: 1, max: 100 }), // team2 active HP
-          (battleDuration, team1ActiveHP, team2ActiveHP) => {
+          (battleDuration, _team1ActiveHP, _team2ActiveHP) => {
             const timeLimit = 300; // 5 minutes
 
             if (battleDuration >= timeLimit) {

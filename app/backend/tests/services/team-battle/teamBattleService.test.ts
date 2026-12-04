@@ -128,7 +128,7 @@ describe('teamBattleService', () => {
 
   describe('registerTeam', () => {
     it('should throw TEAM_INVALID_SIZE for size other than 2 or 3', async () => {
-      await expect(registerTeam(100, [1, 2, 3, 4], 'Team', 4 as any))
+      await expect(registerTeam(100, [1, 2, 3, 4], 'Team', 4 as never))
         .rejects.toMatchObject({
           code: TeamBattleErrorCode.TEAM_INVALID_SIZE,
         });

@@ -1,12 +1,13 @@
 import prisma from '../src/lib/prisma';
-import { rebalanceLeagues, ROBOT_LEAGUE_CONFIG, robotAdapter } from '../src/services/league/leagueRebalancingService';
+import { rebalanceLeagues } from '../src/services/league/leagueRebalancingService';
 
 import { getMinLPForPromotion } from '../src/services/league/leaguePromotionThresholds';
+import type { User } from '../generated/prisma';
 
 
 
 describe('League Rebalancing Service', () => {
-  let testUser: any;
+  let testUser: User;
 
   beforeAll(async () => {
     // Clean up in correct order

@@ -83,7 +83,7 @@ describe('Property 15: Cycle Step Duration Recording', () => {
 
           // Property: Each event has a duration field
           for (const event of stepEvents) {
-            const payload = event.payload as any;
+            const payload = event.payload as Record<string, unknown>;
             expect(payload.duration).toBeDefined();
             expect(typeof payload.duration).toBe('number');
             expect(payload.duration).toBeGreaterThan(0);
@@ -91,7 +91,7 @@ describe('Property 15: Cycle Step Duration Recording', () => {
 
           // Property: Durations match what was logged
           for (let i = 0; i < numberOfSteps; i++) {
-            const payload = stepEvents[i].payload as any;
+            const payload = stepEvents[i].payload as Record<string, unknown>;
             expect(payload.duration).toBe(stepDurations[i]);
           }
         }
@@ -150,10 +150,10 @@ describe('Property 15: Cycle Step Duration Recording', () => {
           });
 
           const recordedSumOfSteps = stepEvents.reduce(
-            (sum, e) => sum + ((e.payload as any).duration as number),
+            (sum, e) => sum + ((e.payload as Record<string, unknown>).duration as number),
             0
           );
-          const recordedTotalDuration = (completeEvent?.payload as any).totalDuration as number;
+          const recordedTotalDuration = (completeEvent?.payload as Record<string, unknown>).totalDuration as number;
 
           // Property: Sum of steps equals what we logged
           expect(recordedSumOfSteps).toBe(sumOfSteps);
@@ -213,7 +213,7 @@ describe('Property 15: Cycle Step Duration Recording', () => {
 
           // Property: Step numbers match the order
           for (let i = 0; i < stepEvents.length; i++) {
-            const payload = stepEvents[i].payload as any;
+            const payload = stepEvents[i].payload as Record<string, unknown>;
             expect(payload.stepNumber).toBe(i + 1);
           }
         }
@@ -257,7 +257,7 @@ describe('Property 15: Cycle Step Duration Recording', () => {
 
           // Property: All durations are positive
           for (const event of stepEvents) {
-            const payload = event.payload as any;
+            const payload = event.payload as Record<string, unknown>;
             expect(payload.duration).toBeGreaterThan(0);
           }
         }
@@ -308,7 +308,7 @@ describe('Property 15: Cycle Step Duration Recording', () => {
 
           // Property: Each event has stepName and stepNumber
           for (let i = 0; i < steps.length; i++) {
-            const payload = stepEvents[i].payload as any;
+            const payload = stepEvents[i].payload as Record<string, unknown>;
             expect(payload.stepName).toBe(steps[i].name as string);
             expect(payload.stepNumber).toBe(i + 1);
             expect(payload.duration).toBe(steps[i].duration as number);
@@ -381,7 +381,7 @@ describe('Property 15: Cycle Step Duration Recording', () => {
 
             // Property: Durations match for each cycle
             for (let i = 0; i < cycle.stepDurations.length; i++) {
-              const payload = stepEvents[i].payload as any;
+              const payload = stepEvents[i].payload as Record<string, unknown>;
               expect(payload.duration).toBe(cycle.stepDurations[i]);
             }
           }

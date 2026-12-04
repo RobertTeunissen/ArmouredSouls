@@ -95,6 +95,7 @@ function RobotCard({ robot }: { robot: PlayerDetailRobot }): ReactNode {
 function DetailBody({ detail, lowBalanceThreshold }: { detail: PlayerDetail; lowBalanceThreshold: number }): ReactNode {
   const isPlayer = detail.stableKind === 'human';
   const lowBalance = detail.currency < lowBalanceThreshold;
+  const now = new Date();
   return (
     <div className="space-y-6">
       <div>
@@ -105,11 +106,13 @@ function DetailBody({ detail, lowBalanceThreshold }: { detail: PlayerDetail; low
         </div>
       </div>
 
-      <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         <Fact label="Balance" value={creditsText(detail.currency)} tone={lowBalance ? 'text-error' : 'text-white'} />
-        <Fact label="Last login" value={isPlayer ? lastSeenText(detail.lastLoginAt, new Date()) : 'Never logs in'} />
-        <Fact label="Onboarding" value={isPlayer ? onboardingText(detail) : '—'} />
+        <Fact label="Last active" value={isPlayer ? lastSeenText(detail.lastActiveAt, now) : '—'} />
         <Fact label="Battles (season)" value={`${detail.battles.toLocaleString('en-US')}${detail.winRate === null ? '' : ` · ${detail.winRate}% won`}`} />
+        <Fact label="Last login" value={isPlayer ? lastSeenText(detail.lastLoginAt, now) : 'Never logs in'} />
+        <Fact label="Last purchase" value={lastSeenText(detail.lastPurchaseAt, now)} />
+        <Fact label="Onboarding" value={isPlayer ? onboardingText(detail) : '—'} />
       </dl>
 
       <section>

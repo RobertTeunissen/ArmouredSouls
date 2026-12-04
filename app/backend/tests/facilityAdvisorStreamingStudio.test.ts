@@ -143,7 +143,7 @@ describe('Facility Advisor - Streaming Studio', () => {
     });
 
     // Create a robot with no battles
-    const robot = await createTestRobot(user.id, 'NewBot');
+    await createTestRobot(user.id, 'NewBot');
 
     // Create Streaming Studio facility at level 0
     await prisma.facility.create({

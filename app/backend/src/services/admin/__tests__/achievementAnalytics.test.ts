@@ -28,12 +28,13 @@ const catalogue = [
   { id: 'S1', name: 'Secret', description: 'Hidden', category: 'style', tier: 'secret', hidden: true },
 ] as unknown as AchievementDefinition[];
 
-// Players 1–3 logged in this season; 4 last logged in before it started (dormant).
+// Players 1–3 were active this season (1 logged in, 2 bought something after a
+// pre-season login, 3 registered); 4 did nothing since before it started (dormant).
 const users = [
-  { id: 1, lastLoginAt: at('2026-10-30T10:00:00Z'), createdAt: at('2026-01-01T00:00:00Z') },
-  { id: 2, lastLoginAt: at('2026-08-02T10:00:00Z'), createdAt: at('2026-01-01T00:00:00Z') },
-  { id: 3, lastLoginAt: null, createdAt: at('2026-09-10T00:00:00Z') },
-  { id: 4, lastLoginAt: at('2026-07-15T00:00:00Z'), createdAt: at('2026-01-01T00:00:00Z') },
+  { id: 1, lastLoginAt: at('2026-10-30T10:00:00Z'), lastPurchaseAt: null, createdAt: at('2026-01-01T00:00:00Z') },
+  { id: 2, lastLoginAt: at('2026-07-25T10:00:00Z'), lastPurchaseAt: at('2026-08-02T10:00:00Z'), createdAt: at('2026-01-01T00:00:00Z') },
+  { id: 3, lastLoginAt: null, lastPurchaseAt: null, createdAt: at('2026-09-10T00:00:00Z') },
+  { id: 4, lastLoginAt: at('2026-07-15T00:00:00Z'), lastPurchaseAt: at('2026-07-16T00:00:00Z'), createdAt: at('2026-01-01T00:00:00Z') },
 ];
 
 const unlocks = [

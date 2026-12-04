@@ -9,6 +9,11 @@
     "prepare": "husky",
     "verify:steering": "node .github/scripts/verify-steering.mjs"
   },
+  "pnpm": {
+    "overrides": {
+      "cross-spawn@>=7.0.0 <7.1.0": "7.1.0"
+    }
+  },
   "devDependencies": {
     "husky": "^9.1.7",
     "lint-staged": "^15.2.10"

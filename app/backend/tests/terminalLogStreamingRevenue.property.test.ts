@@ -63,8 +63,8 @@ function captureWinstonLogs(): { logs: string[]; restore: () => void } {
   const logs: string[] = [];
 
   class CaptureTransport extends Transport {
-    log(info: any, callback: () => void) {
-      logs.push(info.message || String(info));
+    log(info: { message?: unknown }, callback: () => void) {
+      logs.push(typeof info.message === 'string' && info.message ? info.message : String(info));
       callback();
     }
   }
@@ -107,8 +107,6 @@ describe('Property 14: Terminal Log Contains Streaming Revenue', () => {
   });
 
   afterEach(async () => {
-    const metadata = await prisma.cycleMetadata.findUnique({ where: { id: 1 } });
-    const cycleNumber = metadata?.totalCycles || 0;
 
     await prisma.battleParticipant.deleteMany({
       where: { robot: { OR: [{ userId: testUserId1 }, { userId: testUserId2 }] } },

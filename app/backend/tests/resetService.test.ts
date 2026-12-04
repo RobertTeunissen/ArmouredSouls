@@ -24,7 +24,6 @@ import { battleLogFixture } from './helpers/battleLogFixture';
 describe('ResetService', () => {
   let testUserId: number;
   let testRobotId: number;
-  let testWeaponInventoryId: number;
   let testWeaponId: number;
 
   beforeEach(async () => {
@@ -63,14 +62,13 @@ describe('ResetService', () => {
     testRobotId = robot.id;
 
     // Create test weapon inventory
-    const weaponInventory = await prisma.weaponInventory.create({
+    await prisma.weaponInventory.create({
       data: {
         userId: testUserId,
         weaponId: testWeaponId,
         pricePaid: 0,
       },
     });
-    testWeaponInventoryId = weaponInventory.id;
 
     // Create test facility
     await prisma.facility.create({
@@ -593,7 +591,7 @@ describe('ResetService', () => {
 
       try {
         await performAccountReset(testUserId);
-      } catch (error) {
+      } catch {
         // Expected to throw
       }
 

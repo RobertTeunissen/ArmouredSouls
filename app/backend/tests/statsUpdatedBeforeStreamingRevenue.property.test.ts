@@ -25,7 +25,7 @@ useFinancialCaptureTestEnvironment();
 
 // Helper function to create a minimal test robot
 async function createTestRobot(
-  userId: number, name: string, battles: number, fame: number, league: string = 'bronze'
+  userId: number, name: string, battles: number, fame: number,
 ) {
   // Armed: a robot without a main weapon forfeits at battle time (no streaming revenue).
   const weapon = await prisma.weapon.findFirst({ orderBy: { id: 'asc' } });
@@ -200,8 +200,8 @@ describe('Property 5: Stats Updated Before Streaming Revenue Calculation', () =>
           expect(robot1Event).not.toBeNull();
           expect(robot2Event).not.toBeNull();
 
-          const payload1 = robot1Event!.payload as any;
-          const payload2 = robot2Event!.payload as any;
+          const payload1 = robot1Event!.payload as Record<string, unknown>;
+          const payload2 = robot2Event!.payload as Record<string, unknown>;
 
           // Property: Streaming revenue should be recorded in the event
           expect(payload1.streamingRevenue).toBeDefined();
@@ -319,7 +319,7 @@ describe('Property 5: Stats Updated Before Streaming Revenue Calculation', () =>
             orderBy: { id: 'desc' },
           });
           expect(robot1Event).not.toBeNull();
-          const payload = robot1Event!.payload as any;
+          const payload = robot1Event!.payload as Record<string, unknown>;
 
           const updatedRobot1 = await prisma.robot.findUnique({
             where: { id: robot1.id }, select: { fame: true },
@@ -376,7 +376,7 @@ describe('Property 5: Stats Updated Before Streaming Revenue Calculation', () =>
             orderBy: { id: 'desc' },
           });
           expect(robot1Event).not.toBeNull();
-          const payload = robot1Event!.payload as any;
+          const payload = robot1Event!.payload as Record<string, unknown>;
 
           // Property: Streaming revenue should be positive (proving it was calculated
           // after stats were updated, since even base amount is 1000)

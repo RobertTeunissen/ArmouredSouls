@@ -98,6 +98,20 @@
       "justification": "Every fix is in tar 8 (published Dec 2026), which removes the Node.js stream API: @tensorflow/tfjs-node 4.22 scripts/resources.js pipes downloads into tar.x() and @mapbox/node-pre-gyp 1.0.9 uses tar.extract()/tar.create() streams, so forcing tar 8 breaks the tfjs-node install (libtensorflow download) on CI and deploy. 7.5.22-7.5.24 add further advisories, so tar stays pinned at 7.5.21. tar only runs in those install scripts on archives from fixed HTTPS URLs (storage.googleapis.com libtensorflow and the tfjs-node addon release); it is not loaded at runtime (verified: node-pre-gyp find() does not require tar) and the backend never extracts user-supplied archives. Remove once tfjs-node/node-pre-gyp support tar 8 or the moderation model moves off tfjs-node.",
       "reviewDate": "2026-12-02",
       "nextReviewDate": "2027-03-02"
+    },
+    {
+      "id": "GHSA-xm6h-2993-3ch9",
+      "package": "tar",
+      "justification": "Every fix is in tar 8 (published Dec 2026), which removes the Node.js stream API: @tensorflow/tfjs-node 4.22 scripts/resources.js pipes downloads into tar.x() and @mapbox/node-pre-gyp 1.0.9 uses tar.extract()/tar.create() streams, so forcing tar 8 breaks the tfjs-node install (libtensorflow download) on CI and deploy. 7.5.22-7.5.24 add further advisories, so tar stays pinned at 7.5.21. tar only runs in those install scripts on archives from fixed HTTPS URLs (storage.googleapis.com libtensorflow and the tfjs-node addon release); it is not loaded at runtime (verified: node-pre-gyp find() does not require tar) and the backend never extracts user-supplied archives. Remove once tfjs-node/node-pre-gyp support tar 8 or the moderation model moves off tfjs-node.",
+      "reviewDate": "2026-12-04",
+      "nextReviewDate": "2027-03-02"
+    },
+    {
+      "id": "GHSA-9hmx-4f52-v64x",
+      "package": "tar",
+      "justification": "Every fix is in tar 8 (published Dec 2026), which removes the Node.js stream API: @tensorflow/tfjs-node 4.22 scripts/resources.js pipes downloads into tar.x() and @mapbox/node-pre-gyp 1.0.9 uses tar.extract()/tar.create() streams, so forcing tar 8 breaks the tfjs-node install (libtensorflow download) on CI and deploy. 7.5.22-7.5.24 add further advisories, so tar stays pinned at 7.5.21. tar only runs in those install scripts on archives from fixed HTTPS URLs (storage.googleapis.com libtensorflow and the tfjs-node addon release); it is not loaded at runtime (verified: node-pre-gyp find() does not require tar) and the backend never extracts user-supplied archives. Remove once tfjs-node/node-pre-gyp support tar 8 or the moderation model moves off tfjs-node.",
+      "reviewDate": "2026-12-04",
+      "nextReviewDate": "2027-03-02"
     }
   ],
   "_entrySchema": {

@@ -144,7 +144,7 @@ describe('Property 7: Streaming Studio Upgrade Cost Formula', () => {
       fc.asyncProperty(
         fc.integer({ min: 0, max: 9 }), // Current level
         fc.integer({ min: 0, max: 10000000 }), // User's currency (irrelevant)
-        async (currentLevel, userCurrency) => {
+        async (currentLevel, _userCurrency) => {
           // Get upgrade cost multiple times
           const cost1 = getFacilityUpgradeCost('streaming_studio', currentLevel);
           const cost2 = getFacilityUpgradeCost('streaming_studio', currentLevel);

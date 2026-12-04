@@ -300,7 +300,7 @@ describe('Feature: team-battle-tournaments, Property 6: Bye matches auto-complet
         // Generate a participant count that will produce byes (non-power-of-2)
         fc.integer({ min: 4, max: 64 }).filter((n) => (n & (n - 1)) !== 0),
         fc.constantFrom('robot', 'team_2v2', 'team_3v3') as fc.Arbitrary<ParticipantType>,
-        (participantCount: number, participantType: ParticipantType) => {
+        (participantCount: number, _participantType: ParticipantType) => {
           const maxRounds = Math.ceil(Math.log2(participantCount));
           const bracketSize = Math.pow(2, maxRounds);
           const seedOrder = generateStandardSeedOrder(bracketSize);

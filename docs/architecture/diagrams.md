@@ -347,6 +347,7 @@ erDiagram
         json pinnedAchievements
         int totalPracticeBattles
         datetime lastLoginAt
+        datetime lastPurchaseAt
         datetime createdAt
         datetime updatedAt
     }

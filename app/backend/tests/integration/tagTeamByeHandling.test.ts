@@ -22,6 +22,7 @@ import { runTagTeamMatchmaking } from '../../src/services/tag-team/tagTeamMatchm
 import { executeScheduledTagTeamBattles } from '../../src/services/tag-team/tagTeamBattleOrchestrator';
 import { useFinancialCaptureTestEnvironment } from '../financialCaptureTestHelper';
 import { readBattleLogFixture } from '../helpers/battleLogFixture';
+import type { Robot, TeamBattle, User, Weapon } from '../../generated/prisma';
 
 useFinancialCaptureTestEnvironment();
 
@@ -29,16 +30,17 @@ describe('Tag Team Bye-Team Handling Integration Test', () => {
   let testUserIds: number[] = [];
   let testRobotIds: number[] = [];
   let testTeamIds: number[] = [];
-  let weapon: any;
+  let weapon: Weapon;
 
   beforeAll(async () => {
     await prisma.$connect();
 
     // Get a weapon for robots
-    weapon = await prisma.weapon.findFirst();
-    if (!weapon) {
+    const found = await prisma.weapon.findFirst();
+    if (!found) {
       throw new Error('No weapons found. Run seed first.');
     }
+    weapon = found;
   });
 
   afterEach(async () => {
@@ -115,7 +117,7 @@ describe('Tag Team Bye-Team Handling Integration Test', () => {
    * anything about a bye.
    */
   async function createEligibleTeams(stableCount: number) {
-    const teams: any[] = [];
+    const teams: TeamBattle[] = [];
     for (let i = 0; i < stableCount; i++) {
       const user = await prisma.user.create({
         data: {
@@ -161,9 +163,9 @@ describe('Tag Team Bye-Team Handling Integration Test', () => {
     // Step 1: Create 3 teams (odd number)
     console.log('[Test] Step 1: Creating 3 teams (odd number)...');
     
-    const testUsers: any[] = [];
-    const testRobots: any[] = [];
-    const testTeams: any[] = [];
+    const testUsers: User[] = [];
+    const testRobots: Robot[] = [];
+    const testTeams: TeamBattle[] = [];
 
     // Create 3 test users (odd number for bye-team scenario)
     for (let i = 0; i < 3; i++) {

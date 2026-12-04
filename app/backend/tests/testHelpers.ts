@@ -64,7 +64,7 @@ export async function createTestRobot(userId: number, name?: string) {
 export async function deleteTestRobot(robotId: number) {
   try {
     await prisma.robot.delete({ where: { id: robotId } });
-  } catch (error) {
+  } catch {
     // Ignore errors if robot already deleted
   }
 }
@@ -78,7 +78,7 @@ export async function deleteTestUser(userId: number) {
     await prisma.robot.deleteMany({ where: { userId } });
     // Then delete user
     await prisma.user.delete({ where: { id: userId } });
-  } catch (error) {
+  } catch {
     // Ignore errors if user already deleted
   }
 }
@@ -103,7 +103,7 @@ export async function createTestBattle(opts: {
   winnerReward?: number | null;
   loserReward?: number | null;
   durationSeconds?: number;
-  battleLog?: any;
+  battleLog?: object;
   // Per-participant data (moved from old Battle fields)
   robot1DamageDealt?: number;
   robot2DamageDealt?: number;
@@ -186,7 +186,7 @@ export async function deleteTestBattle(battleId: number) {
   try {
     await prisma.battleParticipant.deleteMany({ where: { battleId } });
     await prisma.battle.delete({ where: { id: battleId } });
-  } catch (error) {
+  } catch {
     // Ignore errors if already deleted
   }
 }

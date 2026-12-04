@@ -3,7 +3,6 @@
  * Cleans the database to ensure a fresh start
  */
 
-import prisma from '../src/lib/prisma';
 
 
 export default async function globalSetup() {

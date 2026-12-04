@@ -1,4 +1,3 @@
-import { Robot } from '../generated/prisma';
 import prisma from '../src/lib/prisma';
 import {
   checkSchedulingReadiness,
@@ -6,6 +5,7 @@ import {
   runMatchmakingForTier,
 } from '../src/services/analytics/matchmakingService';
 import { battlesForRobots, scheduledMatchesForRobots } from './cleanupHelper';
+import type { User, Weapon } from '../generated/prisma';
 
 
 describe('Matchmaking Service', () => {
@@ -42,8 +42,8 @@ async function enterLeague(
   let testRobotIds: number[] = [];
   const testWeaponIds: number[] = [];
   let testWeaponInvIds: number[] = [];
-  let testUser: any;
-  let practiceSword: any;
+  let testUser: User;
+  let practiceSword: Weapon;
 
   beforeAll(async () => {
     // Create test user

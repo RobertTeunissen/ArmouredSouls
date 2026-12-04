@@ -31,7 +31,7 @@ jest.mock('../../../src/services/matchmaking/teamMatchmakingUtils', () => ({
   defaultScheduledFor: jest.fn(),
 }));
 
-import { groupByLPBanding, EligibleRobot, GrandMeleeMatchGroup } from '../../../src/services/grand-melee/grandMeleeMatchmakingService';
+import { groupByLPBanding, EligibleRobot } from '../../../src/services/grand-melee/grandMeleeMatchmakingService';
 import * as fc from 'fast-check';
 
 // ─── Constants (mirror service) ──────────────────────────────────────────────

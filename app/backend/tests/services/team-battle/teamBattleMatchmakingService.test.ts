@@ -9,7 +9,7 @@
 
 // ── Mocks ────────────────────────────────────────────────────────────────────
 
-const mockPrisma: any = {
+const mockPrisma = {
   teamBattle: {
     findMany: jest.fn(),
   },
@@ -36,7 +36,7 @@ const mockPrisma: any = {
   },
   $transaction: jest.fn(),
 };
-mockPrisma.$transaction.mockImplementation((fn: (tx: any) => Promise<unknown>) => fn(mockPrisma));
+mockPrisma.$transaction.mockImplementation((fn: (tx: typeof mockPrisma) => Promise<unknown>) => fn(mockPrisma));
 
 jest.mock('../../../src/lib/prisma', () => ({
   __esModule: true,
@@ -256,9 +256,9 @@ describe('teamBattleMatchmakingService', () => {
       mockPrisma.teamBattle.findMany.mockResolvedValue([team1, team2]);
       mockPrisma.scheduledTeamBattleMatch.findMany.mockResolvedValue([]);
       // Team1 already has a scheduled match (via getAlreadyScheduledIds batch query)
-      mockPrisma.scheduledMatchParticipant.findMany.mockImplementation((args: any) => {
+      mockPrisma.scheduledMatchParticipant.findMany.mockImplementation((args?: Prisma.ScheduledMatchParticipantFindManyArgs) => {
         // Batch query from getAlreadyScheduledIds uses participantId: { in: [...] }
-        if (args?.where?.participantId?.in) {
+        if (typeof args?.where?.participantId === 'object' && args.where.participantId.in) {
           return Promise.resolve([{ participantId: 1 }]);
         }
         return Promise.resolve([]);
@@ -672,7 +672,7 @@ describe('teamBattleMatchmakingService', () => {
 
     it('should iterate all tiers and create matches', async () => {
       // Use mockImplementation to handle the variable number of standing.findMany calls
-      mockPrisma.standing.findMany.mockImplementation((args: any) => {
+      mockPrisma.standing.findMany.mockImplementation((args?: Prisma.StandingFindManyArgs) => {
         // Distinct instances query (has distinct field)
         if (args?.distinct) {
           if (args.where?.tier === 'bronze') {
@@ -708,9 +708,7 @@ describe('teamBattleMatchmakingService', () => {
 
     it('should continue on per-instance errors (R4.6)', async () => {
       // Bronze has two instances, first one throws, second succeeds
-      let callCount = 0;
-      mockPrisma.standing.findMany.mockImplementation((args: any) => {
-        callCount++;
+      mockPrisma.standing.findMany.mockImplementation((args?: Prisma.StandingFindManyArgs) => {
         // Distinct instances query
         if (args?.distinct) {
           if (args.where?.tier === 'bronze') {
@@ -751,7 +749,7 @@ describe('teamBattleMatchmakingService', () => {
 
     it('should continue on per-tier errors (R4.6)', async () => {
       // Bronze tier throws entirely, silver succeeds
-      mockPrisma.standing.findMany.mockImplementation((args: any) => {
+      mockPrisma.standing.findMany.mockImplementation((args?: Prisma.StandingFindManyArgs) => {
         // Distinct instances query
         if (args?.distinct) {
           if (args.where?.tier === 'bronze') {

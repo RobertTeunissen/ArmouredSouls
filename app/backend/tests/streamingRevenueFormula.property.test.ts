@@ -15,7 +15,6 @@ import { Prisma } from '../generated/prisma';
 import { 
   applyStreamingTeamShare,
   calculateStreamingRevenue, 
-  awardStreamingRevenue,
   computeStreamingRevenue,
   type StreamingRevenueCalculation,
 } from '../src/services/economy/streamingRevenueService';

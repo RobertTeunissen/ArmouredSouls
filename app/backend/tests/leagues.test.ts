@@ -9,6 +9,7 @@ import teamBattlesRoutes from '../src/routes/teamBattles';
 import { createTestRobot, createTestUser, deleteTestUser } from './testHelpers';
 import { enterRobotStanding, enterTeamStanding } from './helpers/standings';
 import { errorHandler } from '../src/middleware/errorHandler';
+import type { User } from '../generated/prisma';
 
 dotenv.config();
 
@@ -28,7 +29,7 @@ app.use(errorHandler);
 describe('Leagues Routes', () => {
   const testUserIds: number[] = [];
   const testRobotIds: number[] = [];
-  let testUser: any;
+  let testUser: User;
   let authToken: string;
 
   beforeAll(async () => {

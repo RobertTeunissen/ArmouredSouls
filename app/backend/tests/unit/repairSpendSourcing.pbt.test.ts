@@ -85,7 +85,8 @@ describe('Property 20: no repair figure is derived from a battle payload', () =>
         ),
         (fieldName) => {
           // No `battle_complete` branch may read any of these off the payload.
-          expect(source).not.toMatch(new RegExp(`payload\\.${fieldName}\\b`));
+          // Substring check: `payload.repairCost` also matches `payload.repairCosts`, which is forbidden too.
+          expect(source).not.toContain(`payload.${fieldName}`);
         },
       ),
       { numRuns: 50 },

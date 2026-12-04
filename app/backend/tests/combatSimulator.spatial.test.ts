@@ -2,7 +2,7 @@
  * Unit tests for the refactored simulateBattle with 2D spatial mechanics.
  * Validates: Requirements 14.1, 14.2, 14.3, 14.6, 14.7, 14.8, 14.9
  */
-import { simulateBattle, simulateBattleMulti, RobotWithWeapons, CombatResult, CombatEvent, Position } from '../src/services/battle/combatSimulator';
+import { simulateBattle, simulateBattleMulti, RobotWithWeapons, CombatEvent, Position } from '../src/services/battle/combatSimulator';
 import type { GameModeConfig, MovementIntent, RobotCombatState } from '../src/services/arena/types';
 import type { SpeedBurst } from '../src/services/arena/engagementCycle';
 import type { MovementMode } from '../src/services/arena/servoStrain';
@@ -596,8 +596,6 @@ describe('simulateBattle — spatial refactor', () => {
       const eventsWithAngle = attackEvents.filter(e => e.attackAngle !== undefined);
       expect(eventsWithAngle.length).toBeGreaterThan(0);
 
-      // Check if any backstab events were emitted
-      const backstabEvents = result.events.filter(e => e.backstab === true);
       // Backstab is probabilistic based on positioning, so we check the field exists
       // on attack events rather than requiring it to always trigger
       const eventsWithBackstabField = attackEvents.filter(e => e.backstab !== undefined);

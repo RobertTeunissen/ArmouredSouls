@@ -8,6 +8,7 @@ import dotenv from 'dotenv';
 import jwt from 'jsonwebtoken';
 import userRoutes from '../src/routes/user';
 import { validateStableName, containsProfanity } from '../src/utils/validation';
+import type { User } from '../generated/prisma';
 
 dotenv.config();
 
@@ -48,7 +49,7 @@ function composeUniqueStableName(base: string): string {
 }
 
 describe('Profile Update Endpoint - Property Tests', () => {
-  let testUsers: any[] = [];
+  let testUsers: User[] = [];
 
   beforeAll(async () => {
     await prisma.$connect();
@@ -245,12 +246,9 @@ describe('Profile Update Endpoint - Property Tests', () => {
           partialUpdateGenerator(),
           async (updateData) => {
             // Filter out undefined values (don't send them in request)
-            const cleanUpdateData: any = {};
-            Object.keys(updateData).forEach(key => {
-              if (updateData[key] !== undefined) {
-                cleanUpdateData[key] = updateData[key];
-              }
-            });
+            const cleanUpdateData: ProfileUpdate = Object.fromEntries(
+              Object.entries(updateData).filter(([, value]) => value !== undefined),
+            );
 
             // Create test user with initial values (make stable name unique and within 30 chars)
             const passwordHash = await bcrypt.hash('TestPass123', 10);
@@ -349,12 +347,9 @@ describe('Profile Update Endpoint - Property Tests', () => {
           validProfileUpdateGenerator(),
           async (updateData) => {
             // Filter out undefined values (don't send them in request)
-            const cleanUpdateData: any = {};
-            Object.keys(updateData).forEach(key => {
-              if (updateData[key] !== undefined) {
-                cleanUpdateData[key] = updateData[key];
-              }
-            });
+            const cleanUpdateData: ProfileUpdate = Object.fromEntries(
+              Object.entries(updateData).filter(([, value]) => value !== undefined),
+            );
 
             // Create test user
             const passwordHash = await bcrypt.hash('TestPass123', 10);
@@ -476,7 +471,7 @@ function validPasswordGenerator(): fc.Arbitrary<string> {
 /**
  * Generate partial update data (random subset of editable fields)
  */
-function partialUpdateGenerator(): fc.Arbitrary<any> {
+function partialUpdateGenerator(): fc.Arbitrary<ProfileUpdate> {
   return fc.record(
     {
       stableName: fc.option(
@@ -498,7 +493,16 @@ function partialUpdateGenerator(): fc.Arbitrary<any> {
 /**
  * Generate valid profile update data (at least one field)
  */
-function validProfileUpdateGenerator(): fc.Arbitrary<any> {
+/** The editable profile fields a request may send. */
+interface ProfileUpdate {
+  stableName?: string;
+  profileVisibility?: 'public' | 'private';
+  notificationsBattle?: boolean;
+  notificationsLeague?: boolean;
+  themePreference?: 'dark' | 'light' | 'auto';
+}
+
+function validProfileUpdateGenerator(): fc.Arbitrary<ProfileUpdate> {
   return fc.record(
     {
       stableName: fc.option(

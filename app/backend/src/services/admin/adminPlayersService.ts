@@ -5,8 +5,9 @@
  * Segments use the dashboard's definitions (`adminThresholds.ts`): Active =
  * last activity within 3 days, Inactive = older but this season, Dormant = no
  * activity since the current season started (the stables the rollover deletes,
- * `season/dormantStables.ts`). Activity is the last login, or the registration
- * for an account that never logged in.
+ * `season/dormantStables.ts`). Activity is the latest of the last login, the
+ * last player action on the ledger and the registration
+ * (`utils/playerActivity.ts`).
  *
  * @module services/admin/adminPlayersService
  */
@@ -19,6 +20,7 @@ import { BANKRUPTCY_RISK_THRESHOLD, INACTIVE_PLAYER_AFTER_MS } from './adminThre
 import { getCurrentSeason } from '../season/seasonService';
 import { isDormant, seasonStartedAt } from '../season/dormantStables';
 import { readStableCashflow } from './stableCashflow';
+import { lastActivityAt, type ActivityFacts } from '../../utils/playerActivity';
 import type {
   AdminStableSearchResult,
   PlayerDetail,
@@ -39,13 +41,9 @@ const SEARCH_LIMIT = 10;
 const BATTLE_READY_MIN_READINESS = 80;
 
 /** Pure segment rule, exported for tests. */
-export function playerSegment(
-  stable: { lastLoginAt: Date | null; createdAt: Date },
-  now: Date,
-  startedAt: Date | null,
-): PlayerSegment {
+export function playerSegment(stable: ActivityFacts, now: Date, startedAt: Date | null): PlayerSegment {
   if (startedAt && isDormant(stable, startedAt)) return 'dormant';
-  const last = (stable.lastLoginAt ?? stable.createdAt).getTime();
+  const last = lastActivityAt(stable).getTime();
   return now.getTime() - last > INACTIVE_PLAYER_AFTER_MS ? 'inactive' : 'active';
 }
 
@@ -96,7 +94,7 @@ export async function getPlayersOverview(now: Date = new Date()): Promise<Player
     prisma.user.findMany({
       where: realUserFilter(),
       select: {
-        id: true, username: true, stableName: true, currency: true, lastLoginAt: true, createdAt: true,
+        id: true, username: true, stableName: true, currency: true, lastLoginAt: true, lastPurchaseAt: true, createdAt: true,
         hasCompletedOnboarding: true, onboardingSkipped: true, onboardingStep: true,
         robots: { select: { totalBattles: true, wins: true, battleReadiness: true, mainWeaponId: true } },
       },
@@ -118,7 +116,7 @@ export async function getPlayersOverview(now: Date = new Date()): Promise<Player
       wins,
       winRate: winRateOf(wins, battles),
       currency: user.currency,
-      lastLoginAt: user.lastLoginAt?.toISOString() ?? null,
+      lastActiveAt: lastActivityAt(user).toISOString(),
       createdAt: user.createdAt.toISOString(),
       segment: playerSegment(user, now, startedAt),
       issues: playerIssues({ ...user, robots: user.robots }),
@@ -149,7 +147,7 @@ export async function getPlayerDetail(userId: number, now: Date = new Date()): P
     where: { id: userId },
     select: {
       id: true, username: true, stableName: true, stableType: true, isGenerated: true, role: true, currency: true,
-      createdAt: true, lastLoginAt: true, hasCompletedOnboarding: true, onboardingSkipped: true, onboardingStep: true,
+      createdAt: true, lastLoginAt: true, lastPurchaseAt: true, hasCompletedOnboarding: true, onboardingSkipped: true, onboardingStep: true,
       automatonProfile: { select: { catalogueKey: true } },
       robots: {
         select: {
@@ -215,7 +213,9 @@ export async function getPlayerDetail(userId: number, now: Date = new Date()): P
     role: user.role,
     currency: user.currency,
     createdAt: user.createdAt.toISOString(),
+    lastActiveAt: lastActivityAt(user).toISOString(),
     lastLoginAt: user.lastLoginAt?.toISOString() ?? null,
+    lastPurchaseAt: user.lastPurchaseAt?.toISOString() ?? null,
     segment: kind === 'human' ? playerSegment(user, now, season.startedAt) : null,
     onboarding: { completed: user.hasCompletedOnboarding, skipped: user.onboardingSkipped, currentStep: user.onboardingStep },
     battles,

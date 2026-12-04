@@ -8,6 +8,7 @@ import weaponInventoryRoutes from '../src/routes/weaponInventory';
 import { errorHandler } from '../src/middleware/errorHandler';
 import { createTestUser, deleteTestUser } from './testHelpers';
 import { useFinancialCaptureTestEnvironment } from './financialCaptureTestHelper';
+import type { User, Weapon } from '../generated/prisma';
 
 useFinancialCaptureTestEnvironment();
 
@@ -32,9 +33,9 @@ let server: import('http').Server;
 
 describe('Weapon Inventory Routes', () => {
   const testUserIds: number[] = [];
-  let testUser: any;
+  let testUser: User;
   let authToken: string;
-  let testWeapon: any;
+  let testWeapon: Weapon;
 
   beforeAll(async () => {
     await prisma.$connect();
@@ -45,7 +46,7 @@ describe('Weapon Inventory Routes', () => {
     testUserIds.push(testUser.id);
 
     // Get a weapon for testing (from seed data - weapons are global)
-    testWeapon = await prisma.weapon.findFirst({
+    testWeapon = await prisma.weapon.findFirstOrThrow({
       where: { name: 'Practice Sword' },
     });
 

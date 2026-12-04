@@ -89,7 +89,7 @@ function createMockTeam(id: number, teamSize: number, robotIds: number[]) {
 describe('Feature: team-battle-tournaments, Property 7: Tournament created iff eligible count >= 4', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    mockCheckSchedulingReadiness.mockReturnValue({ isReady: true, reasons: [], hpCheck: true, weaponCheck: true } as any);
+    mockCheckSchedulingReadiness.mockReturnValue({ isReady: true, reasons: [], hpCheck: true, weaponCheck: true });
   });
 
   it('should return null without error when eligible count < 4 (autoCreateNextTeamTournament)', async () => {
@@ -187,9 +187,9 @@ describe('Feature: team-battle-tournaments, Property 9: Team eligible iff full r
           );
 
           // Setup readiness mock: per-robot readiness
-          mockCheckSchedulingReadiness.mockImplementation((robot: any) => {
+          mockCheckSchedulingReadiness.mockImplementation((robot) => {
             const idx = robotIds.indexOf(robot.id);
-            return { isReady: ready[idx], reasons: [], hpCheck: true, weaponCheck: ready[idx] } as any;
+            return { isReady: ready[idx], reasons: [], hpCheck: true, weaponCheck: ready[idx] };
           });
 
           // Call the eligibility function
@@ -264,9 +264,9 @@ describe('Feature: team-battle-tournaments, Property 9: Team eligible iff full r
             subscribedRobotIds.map(robotId => ({ robotId }))
           );
 
-          mockCheckSchedulingReadiness.mockImplementation((robot: any) => {
+          mockCheckSchedulingReadiness.mockImplementation((robot) => {
             const idx = robotIds.indexOf(robot.id);
-            return { isReady: ready[idx], reasons: [], hpCheck: true, weaponCheck: ready[idx] } as any;
+            return { isReady: ready[idx], reasons: [], hpCheck: true, weaponCheck: ready[idx] };
           });
 
           const result = await getEligibleTeamsForTournament(teamSize);

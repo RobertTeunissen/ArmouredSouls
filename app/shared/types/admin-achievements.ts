@@ -34,9 +34,9 @@ export interface AchievementAnalytics {
   seasonNumber: number;
   seasonStartedAt: string | null;
   /**
-   * The denominator of every rate. Players: human stables that logged in
-   * since the season started (not dormant). Automatons and generated stables
-   * never log in, so every stable of the type counts.
+   * The denominator of every rate. Players: human stables active (login,
+   * purchase, upgrade or manual repair) since the season started, i.e. not
+   * dormant. Automatons and generated stables: every stable of the type.
    */
   population: number;
   /** Every stable of the type, including dormant players. */

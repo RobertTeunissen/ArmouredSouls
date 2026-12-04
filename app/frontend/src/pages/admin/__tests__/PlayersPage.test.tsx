@@ -25,16 +25,16 @@ const hoursAgo = (h: number): string => new Date(new Date(NOW).getTime() - h * 3
 function row(overrides: Partial<PlayerRow> & Pick<PlayerRow, 'userId' | 'username'>): PlayerRow {
   return {
     stableName: null, robots: 2, battles: 100, wins: 50, winRate: 50, currency: 500_000,
-    lastLoginAt: hoursAgo(1), createdAt: '2026-03-28T00:00:00.000Z', segment: 'active', issues: [],
+    lastActiveAt: hoursAgo(1), createdAt: '2026-03-28T00:00:00.000Z', segment: 'active', issues: [],
     ...overrides,
   };
 }
 
 const PLAYERS: PlayerRow[] = [
-  row({ userId: 1, username: 'alpha', stableName: 'Alpha Stable', lastLoginAt: hoursAgo(0.25), battles: 1128, winRate: 41, currency: 7_442, issues: [{ code: 'low_balance', label: 'Low balance' }] }),
-  row({ userId: 2, username: 'bravo', stableName: 'Bravo Stable', lastLoginAt: hoursAgo(2) }),
-  row({ userId: 3, username: 'charlie', stableName: null, lastLoginAt: hoursAgo(24 * 5), segment: 'inactive' }),
-  row({ userId: 4, username: 'delta', stableName: 'Delta Stable', lastLoginAt: null, createdAt: '2026-04-01T00:00:00.000Z', robots: 0, battles: 0, winRate: null, currency: 3_000_000, segment: 'dormant', issues: [{ code: 'onboarding_stuck', label: 'Stuck in onboarding (step 3)' }, { code: 'no_robots', label: 'No robots' }] }),
+  row({ userId: 1, username: 'alpha', stableName: 'Alpha Stable', lastActiveAt: hoursAgo(0.25), battles: 1128, winRate: 41, currency: 7_442, issues: [{ code: 'low_balance', label: 'Low balance' }] }),
+  row({ userId: 2, username: 'bravo', stableName: 'Bravo Stable', lastActiveAt: hoursAgo(2) }),
+  row({ userId: 3, username: 'charlie', stableName: null, lastActiveAt: hoursAgo(24 * 5), segment: 'inactive' }),
+  row({ userId: 4, username: 'delta', stableName: 'Delta Stable', lastActiveAt: '2026-04-01T00:00:00.000Z', createdAt: '2026-04-01T00:00:00.000Z', robots: 0, battles: 0, winRate: null, currency: 3_000_000, segment: 'dormant', issues: [{ code: 'onboarding_stuck', label: 'Stuck in onboarding (step 3)' }, { code: 'no_robots', label: 'No robots' }] }),
 ];
 
 function overview(players: PlayerRow[] = PLAYERS): PlayersOverview {
@@ -58,7 +58,7 @@ function overview(players: PlayerRow[] = PLAYERS): PlayersOverview {
 function detail(overrides: Partial<PlayerDetail> = {}): PlayerDetail {
   return {
     id: 1, username: 'alpha', stableName: 'Alpha Stable', stableKind: 'human', automatonKey: null, role: 'user',
-    currency: 7_442, createdAt: '2026-03-28T00:00:00.000Z', lastLoginAt: hoursAgo(0.5), segment: 'active',
+    currency: 7_442, createdAt: '2026-03-28T00:00:00.000Z', lastActiveAt: hoursAgo(0.5), lastLoginAt: hoursAgo(24 * 10), lastPurchaseAt: hoursAgo(0.5), segment: 'active',
     onboarding: { completed: true, skipped: false, currentStep: 9 }, battles: 1128, wins: 462, winRate: 41,
     issues: [{ code: 'low_balance', label: 'Low balance' }],
     cashflow: {
@@ -79,7 +79,7 @@ function detail(overrides: Partial<PlayerDetail> = {}): PlayerDetail {
   };
 }
 
-const AUTOMATON = detail({ id: 77, username: 't55amt_x', stableName: 'Kamino Clone Legion', stableKind: 'automaton', automatonKey: 'clone-legion', segment: null, issues: [], lastLoginAt: null });
+const AUTOMATON = detail({ id: 77, username: 't55amt_x', stableName: 'Kamino Clone Legion', stableKind: 'automaton', automatonKey: 'clone-legion', segment: null, issues: [], lastLoginAt: null, lastPurchaseAt: hoursAgo(3) });
 
 let details: Record<number, PlayerDetail>;
 let searchResults: unknown[];
@@ -126,11 +126,11 @@ const listRegion = (): HTMLElement => screen.getByRole('region', { name: 'Human 
 const stableNames = (): string[] => within(within(listRegion()).getAllByRole('table')[0]).getAllByRole('button', { name: /^Open / }).map((b) => b.textContent ?? '');
 
 describe('PlayersPage', () => {
-  it('shows the segment cards and every human stable, last login first', async () => {
+  it('shows the segment cards and every human stable, last active first', async () => {
     renderPage();
     expect(await screen.findByRole('button', { name: /Active\s*2/ })).toHaveAttribute('aria-pressed', 'false');
     expect(screen.getByRole('button', { name: /Inactive\s*1/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Dormant\s*1\s*no login this season/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Dormant\s*1\s*no activity this season/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Stuck in onboarding\s*1/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Low balance\s*1\s*below ₡10,000/ })).toBeInTheDocument();
     expect(screen.getByText(/Active \+ Inactive \+ Dormant = 4/)).toBeInTheDocument();
@@ -193,7 +193,7 @@ describe('PlayersPage', () => {
 
   it('pages a long list 25 stables at a time', async () => {
     const user = userEvent.setup();
-    const many = Array.from({ length: 30 }, (_, i) => row({ userId: 100 + i, username: `p${String(i).padStart(2, '0')}`, lastLoginAt: hoursAgo(i + 1) }));
+    const many = Array.from({ length: 30 }, (_, i) => row({ userId: 100 + i, username: `p${String(i).padStart(2, '0')}`, lastActiveAt: hoursAgo(i + 1) }));
     mockGet.mockImplementation(async (url: string) => ({ data: url === '/api/admin/players' ? overview(many) : {} }));
     renderPage();
     const pages = await screen.findByRole('navigation', { name: 'Stables pages' });
@@ -216,6 +216,7 @@ describe('PlayersPage', () => {
     expect(within(panel).getByText('Player')).toBeInTheDocument();
     expect(within(panel).getByText('₡7,442')).toHaveClass('text-error');
     expect(within(panel).getByText('1,128 · 41% won')).toBeInTheDocument();
+    for (const label of ['Last active', 'Last login', 'Last purchase']) expect(within(panel).getByText(label)).toBeInTheDocument();
     expect(within(panel).getByRole('img', { name: /cycle 87 ₡51,000, cycle 88 ₡7,442/ })).toBeInTheDocument();
     expect(panel).toHaveTextContent(/Earned ₡160k · running costs ₡140k · bought ₡34k/);
     expect(within(panel).getByRole('link', { name: /Iron Warden/ })).toHaveAttribute('href', '/robots/10');

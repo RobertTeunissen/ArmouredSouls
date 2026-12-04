@@ -5,9 +5,10 @@
  */
 
 import { sampleEventsForStorage } from '../../../src/services/battle/combat-messages/eventSampling';
+import type { CombatEvent } from '../../../src/services/battle/combatSimulator';
 
-function makeEvent(type: string, timestamp: number, attacker?: string, defender?: string) {
-  return { type, timestamp, attacker, defender } as any;
+function makeEvent(type: string, timestamp: number, attacker?: string, defender?: string): CombatEvent {
+  return { type, timestamp, attacker, defender } as CombatEvent;
 }
 
 describe('sampleEventsForStorage', () => {

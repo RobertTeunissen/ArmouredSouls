@@ -192,7 +192,7 @@ describe('errorHandler middleware', () => {
       Object.defineProperty(error, 'constructor', {
         value: { name: 'PrismaClientKnownRequestError' },
       });
-      (error as any).code = code;
+      Object.assign(error, { code });
       return error;
     }
 

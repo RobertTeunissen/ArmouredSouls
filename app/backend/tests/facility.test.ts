@@ -8,6 +8,7 @@ import facilityRoutes from '../src/routes/facility';
 import { createTestUser, deleteTestUser } from './testHelpers';
 import { errorHandler } from '../src/middleware/errorHandler';
 import { useFinancialCaptureTestEnvironment } from './financialCaptureTestHelper';
+import type { User } from '../generated/prisma';
 
 useFinancialCaptureTestEnvironment();
 
@@ -27,7 +28,7 @@ app.use(errorHandler);
 
 describe('Facility Routes', () => {
   const testUserIds: number[] = [];
-  let testUser: any;
+  let testUser: User;
   let authToken: string;
 
   beforeAll(async () => {

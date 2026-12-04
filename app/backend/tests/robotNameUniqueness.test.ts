@@ -8,6 +8,7 @@ import dotenv from 'dotenv';
 import robotRoutes from '../src/routes/robots';
 import { errorHandler } from '../src/middleware/errorHandler';
 import { useFinancialCaptureTestEnvironment } from './financialCaptureTestHelper';
+import type { User } from '../generated/prisma';
 
 useFinancialCaptureTestEnvironment();
 
@@ -30,7 +31,7 @@ describe('Robot Name Uniqueness', () => {
   const testUserIds: number[] = [];
   const testRobotIds: number[] = [];
   const testFacilityIds: number[] = [];
-  let testUser: any;
+  let testUser: User;
   let authToken: string;
   const testUsername = `testuser_${Date.now()}`;
   const testPassword = 'testpass123';

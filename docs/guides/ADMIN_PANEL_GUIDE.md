@@ -76,15 +76,15 @@ What stables choose (stances, loadouts, yield thresholds, facilities, weapons) i
 
 Below 1280 px the sections stack in one column. Below 768 px the admin sidebar is replaced by a hamburger menu that opens the navigation in a drawer (all admin pages).
 
-**Filter scope.** The filter applies to Battle-ready robots and the Last cycle and Season columns of Battle activity. The status strip, Needs attention and the Queued column are system-wide. The three player cards are always human stables, because they are login-based and bots and Automatons never log in.
+**Filter scope.** The filter applies to Battle-ready robots and the Last cycle and Season columns of Battle activity. The status strip, Needs attention and the Queued column are system-wide. The three player cards are always human stables: they measure player activity (see [Player Activity Segments](#player-activity-segments)), which bots and Automatons do not have.
 
 **Definitions**
 
 | Number | Definition |
 |---|---|
-| Active players (7 days) | Human stables with `lastLoginAt` in the last 7 days. `lastLoginAt` is written at password login; JWTs expire after 24 h without refresh, so it is at most a day stale. |
+| Active players (7 days) | Human stables whose last activity (latest of last login, last player action on the ledger and registration; see [Player Activity Segments](#player-activity-segments)) is in the last 7 days. |
 | New players (7 days) | Human stables registered in the last 7 days; trend vs `[now − 14d, now − 7d)`. |
-| Inactive players (3+ days) | Human stables whose last login (or registration, if they never logged in) is more than 3 days ago. A rise is shown red. |
+| Inactive players (3+ days) | Human stables whose last activity is more than 3 days ago. A rise is shown red. |
 | Trends on Active / Inactive | Compared with the `admin_kpi_snapshots` row captured about 7 days ago (each competitive settlement writes one). "No comparison yet" until such a row exists. |
 | Battle-ready robots | `currentHP ≥ maxHP` and a main weapon, as a percentage with one decimal. |
 | Bankruptcy risk | Human stables below ₡10,000 (`BANKRUPTCY_RISK_THRESHOLD`). Links to Players → At-Risk (`/admin/players?tab=at-risk`). |
@@ -194,7 +194,7 @@ Answers: where is the season, when does it roll over, what would a rollover do, 
 Sections, top to bottom:
 
 1. **Season timeline** — season number and phase; cycle (or preparation day) of the length with a progress bar; estimated dates; the configuration (season length, marked "extended" after an Extend, preparation length, countdown, accolade depth, images kept per stable). Competitive: player countdown start, rollover, next season's competitive start. Preparation: competitive start, rollover, balance-change window. Season 0 explains that only a manual rollover closes it.
-2. **Season rollover** — what it does, **Preview rollover** (on demand) and **Roll over Season N…**. The preview splits stables by type: human players and Automatons (archived, then reset) and generated stables (deleted; results stay in the archive), lists the **dormant human stables** it deletes (no login since the season started; archived first, never admins, with the first 50 names), lists retained images, and groups the rows it empties into Battles and summaries / Ledger, audit and snapshots / Standings, tournaments and other, each expanding to per-table counts. While a rollover is queued or running (either trigger) the card shows who or what started it, the elapsed time and the five stages live: Archive, Verify, Purge and reset (with a generated-stables bar), Clean up, Automaton turns.
+2. **Season rollover** — what it does, **Preview rollover** (on demand) and **Roll over Season N…**. The preview splits stables by type: human players and Automatons (archived, then reset) and generated stables (deleted; results stay in the archive), lists the **dormant human stables** it deletes (no activity since the season started; archived first, never admins, with the first 50 names), lists retained images, and groups the rows it empties into Battles and summaries / Ledger, audit and snapshots / Standings, tournaments and other, each expanding to per-table counts. While a rollover is queued or running (either trigger) the card shows who or what started it, the elapsed time and the five stages live: Archive, Verify, Purge and reset (with a generated-stables bar), Clean up, Automaton turns.
 3. **Rollover history** — every completed season (dates, cycles, stables archived, generated count) with the rollover that closed it: when, Admin · name or Settlement, duration, what it archived, deleted and emptied, and Details (stage durations). Failed and interrupted attempts fold under the season they tried to close, with the stage they stopped at. Failed attempts on the current season come first.
 4. **Testing tools** (collapsed) — Extend the season (1–365 cycles; shows "100 → 105 cycles · rollover moves to ~15 Nov" before confirming) and Remaining preparation cycles (0 to the configured preparation length, only during a preparation phase).
 
@@ -215,10 +215,10 @@ Sections, top to bottom:
 Answers: who plays, who dropped off, and who needs help. Human stables only in the list; any stable in the search.
 
 1. **Find any stable**: a player, Automaton or generated stable by `#id`, username, email, stable name or robot name (one query, at most 10 results, each tagged Player / Automaton / Generated). A result opens the detail panel.
-2. **Segment cards**: Active (last activity within 3 days), Inactive (older, but this season) and Dormant (no activity since the current season started; the rollover deletes these) add up to every human stable; Stuck in onboarding and Low balance (below ₡10,000, the dashboard's bankruptcy threshold) are issue filters. Activity is the last login, or the registration for an account that never logged in; registration sets the first login. A card filters the list (`?segment=`), pressing it again clears it. The dashboard's bankruptcy item links to `?segment=low-balance`; the old `?tab=at-risk` link opens the same.
-3. **Human stables**: stable, robots, battles this season (each battle once per stable: summed robot counters minus the shared-side overlap), win %, balance, last login, joined and issues (Stuck in onboarding, No robots, No weapons equipped, No battle-ready robots, No battles yet, Low balance). Search this list (`?q=`), sortable headers (`?sort=key:dir`, default last login, newest first), 25 per page (`?page=`). Below 768 px the rows are cards.
+2. **Segment cards**: Active (last activity within 3 days), Inactive (older, but this season) and Dormant (no activity since the current season started; the rollover deletes these) add up to every human stable; Stuck in onboarding and Low balance (below ₡10,000, the dashboard's bankruptcy threshold) are issue filters. Activity is the latest of the last login, the last player action on the ledger and the registration (see [Player Activity Segments](#player-activity-segments)). A card filters the list (`?segment=`), pressing it again clears it. The dashboard's bankruptcy item links to `?segment=low-balance`; the old `?tab=at-risk` link opens the same.
+3. **Human stables**: stable, robots, battles this season (each battle once per stable: summed robot counters minus the shared-side overlap), win %, balance, last active, joined and issues (Stuck in onboarding, No robots, No weapons equipped, No battle-ready robots, No battles yet, Low balance). Search this list (`?q=`), sortable headers (`?sort=key:dir`, default last active, newest first), 25 per page (`?page=`). Below 768 px the rows are cards.
 
-**Detail panel** (`?user=<id>`, also from Search Analytics, Practice Arena and Tournaments; the same content wherever it opens): stable type and segment, balance, last login, onboarding, battles this season with win %; **Balance, last 10 cycles** from the financial ledger (balance after each cycle, with the low-balance line, and what it earned, paid in running costs and bought); issues; robots (link to `/robots/:id`, ELO, HP, weapons, loadout, stance, W/L/D, 1v1 League / King of the Hill / Grand Melee tier from `standings`, subscriptions); teams with their 2v2 / 3v3 / Tag Team tiers; facilities; links to the stable's battles, its stable page and, for an Automaton, its Editor. **Password reset** shows for player accounts only (signs the player out everywhere and is logged); the server refuses generated stables (`PASSWORD_RESET_NOT_ALLOWED`) and Automatons (`AUTOMATON_ACCOUNT_LOCKED`).
+**Detail panel** (`?user=<id>`, also from Search Analytics, Practice Arena and Tournaments; the same content wherever it opens): stable type and segment, balance, last active, last login, last purchase, onboarding, battles this season with win %; **Balance, last 10 cycles** from the financial ledger (balance after each cycle, with the low-balance line, and what it earned, paid in running costs and bought); issues; robots (link to `/robots/:id`, ELO, HP, weapons, loadout, stance, W/L/D, 1v1 League / King of the Hill / Grand Melee tier from `standings`, subscriptions); teams with their 2v2 / 3v3 / Tag Team tiers; facilities; links to the stable's battles, its stable page and, for an Automaton, its Editor. **Password reset** shows for player accounts only (signs the player out everywhere and is logged); the server refuses generated stables (`PASSWORD_RESET_NOT_ALLOWED`) and Automatons (`AUTOMATON_ACCOUNT_LOCKED`).
 
 **API:** `GET /api/admin/players`, `GET /api/admin/users/search?q=...`, `GET /api/admin/users/:id`, `POST /api/admin/users/:id/reset-password`.
 
@@ -383,7 +383,7 @@ Signals are stored in `security_events` (90 days, nightly retention at 01:50 UTC
 
 Answers "which achievements are too easy or too hard?" for this season. Unlocks are season-scoped: the rollover deletes every `user_achievements` row and re-awards the few whose condition reads preserved state (those show as "before start").
 
-- **Stable type** — Players (default), Automatons, Generated (`?stables=`). Player rates are out of the **active players**: human stables that logged in since the season started (not dormant, the rollover's dormant rule). Automatons and generated stables never log in, so every stable of the type counts.
+- **Stable type** — Players (default), Automatons, Generated (`?stables=`). Player rates are out of the **active players**: human stables active since the season started (not dormant, the rollover's dormant rule). For Automatons and generated stables every stable of the type counts.
 - **Headline numbers** — achievements in the catalogue (incl. secret), unlocked by someone, never unlocked, and unlocks (per active player).
 - **Unlock rate per achievement, by tier** — one dot per achievement on a 0–100% axis, a bar at the tier median; a screen-reader table gives count, median, lowest and highest rate per tier.
 - **Easier than its tier says** (hard or very hard, unlocked by 80%+) and **Harder than its tier says** (easy or medium, 25% or fewer), up to 6 each. Notes for next season's balance, not alerts.
@@ -506,7 +506,13 @@ Which attributes, attribute groups and build profiles win battles, to plan how t
 
 ## Player Activity Segments
 
-The Players page and the dashboard read one activity rule (`adminThresholds.ts`): a player's activity is their last login, or their registration when they never logged in (registration counts as the first login). JWTs expire after 24 h without refresh, so the last login is at most a day stale.
+The Players page, the dashboard, the dormant purge at season rollover and the achievement-rarity population read one activity rule (`utils/playerActivity.ts`, thresholds in `adminThresholds.ts`). A player's last activity is the latest of:
+
+- the last password login (`users.last_login_at`; registration sets it),
+- the last player action on the ledger (`users.last_purchase_at`): robot creation, attribute, facility and weapon purchases, weapon sales and refinements, and manual repairs. The Credit_Mutation_Service sets it in the same update as the balance. Income, operating costs and the automatic pre-battle repair happen without the player and do not count,
+- the registration (`created_at`).
+
+Sign-ins last 30 days on ACC with no renewal, so a player who plays daily may not log in for weeks; the login alone stopped showing who plays (Dec 2026). A player who only looks around, changes stances or loadouts and leaves repairs to the automatic repair counts only through logins.
 
 | Segment | Rule |
 |---------|------|

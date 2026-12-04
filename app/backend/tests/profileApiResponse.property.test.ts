@@ -8,6 +8,7 @@ import dotenv from 'dotenv';
 import jwt from 'jsonwebtoken';
 import userRoutes from '../src/routes/user';
 import { containsProfanity } from '../src/utils/validation';
+import type { User } from '../generated/prisma';
 
 dotenv.config();
 
@@ -23,7 +24,7 @@ app.use('/api/user', userRoutes);
 const NUM_RUNS = 10;
 
 describe('Profile API Response - Property Tests', () => {
-  let testUsers: any[] = [];
+  let testUsers: User[] = [];
 
   beforeAll(async () => {
     await prisma.$connect();

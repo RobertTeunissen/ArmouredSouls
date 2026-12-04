@@ -133,27 +133,27 @@ function setupMocksForSubscribe(level: number): void {
 
   // Dynamic subscription tracking, in the shapes the single write path uses:
   // read the current set with findMany, then diff it with createMany/deleteMany.
-  mockTx.subscription.findMany.mockImplementation(({ where }: any) => {
+  mockTx.subscription.findMany.mockImplementation(({ where }: { where: { robotId: number } }) => {
     const rows: { robotId: number; eventType: string }[] = [];
     for (const [key, value] of subscriptionStore.entries()) {
       if (key.startsWith(`${where.robotId}:`)) rows.push(value);
     }
     return Promise.resolve(rows);
   });
-  mockTx.subscription.count.mockImplementation(({ where }: any) => {
+  mockTx.subscription.count.mockImplementation(({ where }: { where: { robotId?: number } }) => {
     let count = 0;
     for (const key of subscriptionStore.keys()) {
       if (where.robotId && key.startsWith(`${where.robotId}:`)) count++;
     }
     return Promise.resolve(count);
   });
-  mockTx.subscription.createMany.mockImplementation(({ data }: any) => {
+  mockTx.subscription.createMany.mockImplementation(({ data }: { data: { robotId: number; eventType: string }[] }) => {
     for (const row of data) {
       subscriptionStore.set(`${row.robotId}:${row.eventType}`, row);
     }
     return Promise.resolve({ count: data.length });
   });
-  mockTx.subscription.deleteMany.mockImplementation(({ where }: any) => {
+  mockTx.subscription.deleteMany.mockImplementation(({ where }: { where: { robotId: number; eventType: { in: string[] } } }) => {
     let count = 0;
     for (const eventType of where.eventType.in) {
       if (subscriptionStore.delete(`${where.robotId}:${eventType}`)) count++;
