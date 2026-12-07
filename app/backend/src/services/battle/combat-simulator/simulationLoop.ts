@@ -282,14 +282,18 @@ export function simulateBattleMulti(
  * @param robot1 First robot
  * @param robot2 Second robot
  * @param isTournament If true, resolves draws with HP tiebreaker
+ * @param maxDuration Time limit in seconds (defaults to MAX_BATTLE_DURATION). Tag team
+ *   passes the time left on its own clock so its phases share one battle time limit.
  */
 export function simulateBattle(
   robot1: RobotWithWeapons,
   robot2: RobotWithWeapons,
   isTournament: boolean = false,
+  maxDuration?: number,
 ): CombatResult {
   const result = simulateBattleMulti([robot1, robot2], {
     allowDraws: !isTournament,
+    ...(maxDuration !== undefined ? { maxDuration } : {}),
   });
 
   // Map CombatResult back to the legacy CombatResult shape
