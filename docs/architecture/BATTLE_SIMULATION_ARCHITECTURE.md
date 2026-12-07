@@ -1001,7 +1001,7 @@ The `robot1HP`/`robot2HP`/`robot1Shield`/`robot2Shield` fields are **deprecated*
 
 ## Tag Team Phase Transitions
 
-**Last Updated**: April 2, 2026  
+**Last Updated**: December 5, 2026  
 **Status**: ✅ Implemented
 
 ### Overview
@@ -1036,6 +1036,18 @@ A tag team battle can have 1-3 phases depending on how many tag-outs occur:
 │     └─ Ends when: one/both reserves yield/destroyed, or time limit      │
 └─────────────────────────────────────────────────────────────────────────┘
 ```
+
+### Time Limit and Outcome (Dec 2026)
+
+All phases share one clock of `BATTLE_TIME_LIMIT` (300 s, `tagTeamTypes.ts`): each phase calls `simulateBattle(…, false, timeLeft)`, so a phase can only time out when the whole battle does. Before Dec 2026 every phase ran on the 1v1 limit of 120 s and a timed-out phase ended the whole battle in a draw, often with both Reserves unused (ACC battle 673716).
+
+The outcome follows the other league modes, with no HP tiebreak:
+- A side wins when the opponent has no robot left (its Reserve yielded or was destroyed) while it still has one.
+- Both sides running out at the same moment is a draw.
+- Reaching the 300 s limit with both sides still standing is a draw, whatever the HP. A Reserve tagged in with no time left also ends in a draw.
+- A last robot that yields or is destroyed on the final tick still loses, as in 1v1: the simulator resolves the knockout before its time-limit check.
+
+Before Dec 2026, a battle that ended on a yield compared the two last fighters' HP, so a side whose Reserve yielded could still win against a weaker opponent that was still standing.
 
 ### Timestamp Handling Across Phases
 

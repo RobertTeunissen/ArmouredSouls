@@ -80,7 +80,8 @@ function twoSidedEndedBy(input: OutcomeInput, winningSide: 1 | 2 | null): EndedB
     if (input.participants.length > 0 && input.participants.every(isOut)) {
       return isDuel ? 'destroyed' : 'team_eliminated';
     }
-    // A tag-team draw with a robot still standing is a phase (120 s) or outer timeout.
+    // A tag-team draw with a robot still standing is a timeout: the 300 s limit, or
+    // (battles before Dec 2026) a single phase's own 120 s limit.
     if (input.battleType === 'tag_team') return 'time_limit';
     return null;
   }

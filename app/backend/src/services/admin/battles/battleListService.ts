@@ -67,8 +67,8 @@ const TIME_LIMIT_SQL = Prisma.sql`(CASE
 
 /**
  * "Ended by time limit", as `classifyBattleOutcome` decides it: the battle lasted its
- * limit, or it is a tag-team draw with a robot still standing (a phase timed out at
- * 120 s before the 300 s outer limit; see `TAG_TEAM_PHASE_TIME_LIMIT_SECONDS`).
+ * limit, or it is a tag-team draw with a robot still standing (battles before Dec 2026
+ * could end when one phase timed out at 120 s, before the 300 s battle limit).
  */
 const TIME_LIMIT_REACHED_SQL = Prisma.sql`(
   b.duration_seconds >= ${TIME_LIMIT_SQL}

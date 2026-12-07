@@ -66,8 +66,14 @@ function createSide(team: TagTeamWithRobots, teamNumber: TeamNumber): TeamSide {
  * Requirement 10.7: Track damage dealt and survival time for fame calculation
  *
  * Phase 1 is Active vs Active. A side whose robot yields or is destroyed tags
- * in its Reserve (both sides at once when both fall in phase 1), and the
- * battle continues until each side has used its Reserve or time runs out.
+ * in its Reserve (both sides at once when both fall together), and the battle
+ * continues on one clock: every phase gets only the time left of the
+ * BATTLE_TIME_LIMIT, so a phase never ends the battle early on its own limit.
+ *
+ * Outcome, the same rules as the other league modes: a side wins when the
+ * opponent has no robot left (its Reserve yielded or was destroyed) while it
+ * still has one. Both sides running out together, or the time limit, is a
+ * draw; there is no HP tiebreak.
  */
 export async function simulateTagTeamBattle(
   team1: TagTeamWithRobots,
@@ -78,7 +84,7 @@ export async function simulateTagTeamBattle(
   const side2 = createSide(team2, 2);
   const maxTime = BATTLE_TIME_LIMIT;
   let currentTime = 0;
-  let lastPhaseWasDraw = false; // Whether the final phase ended in a time-expired draw
+  const timeLeft = (): number => maxTime - currentTime;
 
   const matchup = (): TagTeamPhase => ({
     robot1Name: side1.current.name,
@@ -93,7 +99,7 @@ export async function simulateTagTeamBattle(
   /** Fight the current robots, carry HP/shields forward and credit damage and time. */
   const runPhase = (): ReturnType<typeof simulateBattle> => {
     const phaseStartTime = currentTime;
-    const result = simulateBattle(side1.current, side2.current);
+    const result = simulateBattle(side1.current, side2.current, false, timeLeft());
     const duration = result.durationSeconds;
     currentTime += duration;
     // Shields carry over too, so a surviving robot keeps depleted shields (Requirement 2.4)
@@ -110,7 +116,6 @@ export async function simulateTagTeamBattle(
         side.activeSurvivalTime += duration;
       }
     }
-    lastPhaseWasDraw = result.isDraw;
     // Combat events with the phase's start as timestamp offset (Requirement 7.1)
     if (result.events && Array.isArray(result.events)) {
       battleEvents.push(...result.events.map(event => ({ ...event, timestamp: event.timestamp + phaseStartTime })));
@@ -156,57 +161,69 @@ export async function simulateTagTeamBattle(
     });
   };
 
-  // Phase 1: Active robots fight
-  const phase1Result = runPhase();
-  // Arena metadata from phase 1 (same radius for all phases)
-  const arenaRadius = phase1Result.arenaRadius;
-  const startingPositions = phase1Result.startingPositions;
-  let endingPositions = phase1Result.endingPositions;
-
-  // Tag-out check (Requirement 3.3: HP ≤ yield threshold OR HP ≤ 0). The phase 1
-  // winner is a fallback: if the simulator ended the battle by yield or
-  // destruction, the loser tags out even if shouldTagOut misses it on a
-  // floating-point edge.
-  const phase1Winner = phase1Result.winnerId;
-  const team1NeedsTagOut = shouldTagOut(side1.current) ||
-    (phase1Winner !== null && phase1Winner === side2.current.id);
-  const team2NeedsTagOut = shouldTagOut(side2.current) ||
-    (phase1Winner !== null && phase1Winner === side1.current.id);
-
-  if (team1NeedsTagOut || team2NeedsTagOut) {
-    // The battle continues with a Reserve, so phase 1's ending events are dropped
+  /** Drop the ending events of a phase after which the battle goes on with a Reserve. */
+  const dropPhaseEndingEvents = (): void => {
     const terminalTypes = ['yield', 'destroyed', 'battle_end'];
     for (let i = battleEvents.length - 1; i >= 0; i--) {
       if (terminalTypes.includes(battleEvents[i].type)) {
         battleEvents.splice(i, 1);
       }
     }
-  }
+  };
 
-  if (team1NeedsTagOut && team2NeedsTagOut) {
-    // Both sides tag out at the same moment: Reserve vs Reserve
-    tagOut(side1);
-    tagOut(side2);
-    tagIn(side1);
-    tagIn(side2);
-    phases.push(matchup());
-    if (currentTime < maxTime) runPhase();
-  } else if (team1NeedsTagOut || team2NeedsTagOut) {
-    const first = team1NeedsTagOut ? side1 : side2;
-    const other = team1NeedsTagOut ? side2 : side1;
-    tagOut(first);
-    tagIn(first);
-    phases.push(matchup());
-    if (currentTime < maxTime) {
-      runPhase();
-      // The other side's Active may fall to the Reserve: final phase, Reserve vs Reserve
-      if (shouldTagOut(other.current) && !other.reserveUsed) {
-        tagOut(other);
-        tagIn(other);
-        phases.push(matchup());
-        if (currentTime < maxTime) runPhase();
-      }
+  // Phase 1: Active robots fight
+  let phaseResult = runPhase();
+  // Arena metadata from phase 1 (same radius for all phases)
+  const arenaRadius = phaseResult.arenaRadius;
+  const startingPositions = phaseResult.startingPositions;
+  let endingPositions = phaseResult.endingPositions;
+
+  // Requirements 3.6, 3.7, 3.8: decided by which side runs out of robots first
+  let winnerId: number | null = null;
+  let isDraw = false;
+
+  for (;;) {
+    // Tag-out check (Requirement 3.3: HP ≤ yield threshold OR HP ≤ 0). The phase
+    // winner is a fallback: if the simulator ended the phase by yield or
+    // destruction, the loser tags out even if shouldTagOut misses it on a
+    // floating-point edge.
+    const phaseWinner = phaseResult.winnerId;
+    const side1Fell = shouldTagOut(side1.current) ||
+      (phaseWinner !== null && phaseWinner === side2.current.id);
+    const side2Fell = shouldTagOut(side2.current) ||
+      (phaseWinner !== null && phaseWinner === side1.current.id);
+
+    // Nobody fell: the phase ran into the battle's time limit (Requirement 3.8)
+    if (!side1Fell && !side2Fell) {
+      isDraw = true;
+      break;
     }
+
+    // A side whose Reserve fell has no robot left
+    const side1Out = side1Fell && side1.reserveUsed;
+    const side2Out = side2Fell && side2.reserveUsed;
+    if (side1Out || side2Out) {
+      if (side1Out && side2Out) {
+        isDraw = true;
+      } else {
+        winnerId = side1Out ? team2.id : team1.id;
+      }
+      break;
+    }
+
+    // The battle continues: every side whose Active fell tags in its Reserve
+    dropPhaseEndingEvents();
+    const fallen = [side1Fell ? side1 : null, side2Fell ? side2 : null]
+      .filter((side): side is TeamSide => side !== null);
+    for (const side of fallen) tagOut(side);
+    for (const side of fallen) tagIn(side);
+    phases.push(matchup());
+
+    if (timeLeft() <= 0) {
+      isDraw = true;
+      break;
+    }
+    phaseResult = runPhase();
   }
 
   const team1CurrentRobot = side1.current;
@@ -214,62 +231,11 @@ export async function simulateTagTeamBattle(
   const team1ReserveUsed = side1.reserveUsed;
   const team2ReserveUsed = side2.reserveUsed;
 
-  // Determine winner (Requirements 3.6, 3.7, 3.8)
-  // Winner is determined by the final state after all phases complete
-  let winnerId: number | null = null;
-  let isDraw = false;
-
   // Calculate final HP for each robot on each team
   const team1ActiveFinalHP = team1.activeRobot.currentHP;
   const team1ReserveFinalHP = team1ReserveUsed ? team1CurrentRobot.currentHP : team1.reserveRobot.maxHP;
   const team2ActiveFinalHP = team2.activeRobot.currentHP;
   const team2ReserveFinalHP = team2ReserveUsed ? team2CurrentRobot.currentHP : team2.reserveRobot.maxHP;
-
-  // Determine which robot is currently fighting for each team (the one that finished the battle)
-  const team1CurrentFighterHP = team1ReserveUsed ? team1ReserveFinalHP : team1ActiveFinalHP;
-  const team2CurrentFighterHP = team2ReserveUsed ? team2ReserveFinalHP : team2ActiveFinalHP;
-
-  // Calculate total remaining HP for each team (active + reserve)
-  // This is used for draw detection - a team is only exhausted when ALL robots are destroyed
-  const team1TotalHP = team1ActiveFinalHP + (team1ReserveUsed ? team1ReserveFinalHP : team1.reserveRobot.maxHP);
-  const team2TotalHP = team2ActiveFinalHP + (team2ReserveUsed ? team2ReserveFinalHP : team2.reserveRobot.maxHP);
-
-  // Requirement 3.8: Battle timeout draw
-  // This triggers when the overall tag team time limit is reached, OR when
-  // the inner phase(s) all ended in draws (time expired without a decisive result).
-  // The inner simulateBattle has its own 120s max duration — if it times out
-  // with both robots alive, that's a draw even though currentTime < maxTime.
-  if (currentTime >= maxTime || lastPhaseWasDraw) {
-    isDraw = true;
-  }
-  // Requirement 3.7: Both teams exhausted (all robots destroyed/yielded)
-  // Only declare draw when BOTH teams have 0 total HP (active + reserve)
-  else if (team1TotalHP <= 0 && team2TotalHP <= 0) {
-    isDraw = true;
-  }
-  // Team 1 exhausted - all robots destroyed
-  else if (team1TotalHP <= 0) {
-    winnerId = team2.id;  // FIXED: Use team ID, not robot ID (Requirement 2.1)
-  }
-  // Team 2 exhausted - all robots destroyed
-  else if (team2TotalHP <= 0) {
-    winnerId = team1.id;  // FIXED: Use team ID, not robot ID (Requirement 2.1)
-  }
-  // Requirement 3.6: Team defeat - winner is the team whose current fighter has more HP
-  // This covers both destruction (HP = 0) and yield (HP > 0 but yielded)
-  else if (team1CurrentFighterHP <= 0) {
-    winnerId = team2.id;  // FIXED: Use team ID, not robot ID (Requirement 2.1)
-  } else if (team2CurrentFighterHP <= 0) {
-    winnerId = team1.id;  // FIXED: Use team ID, not robot ID (Requirement 2.1)
-  } else if (team1CurrentFighterHP > team2CurrentFighterHP) {
-    // Both robots still have HP, winner is the one with more HP (yield case)
-    winnerId = team1.id;  // FIXED: Use team ID, not robot ID (Requirement 2.1)
-  } else if (team2CurrentFighterHP > team1CurrentFighterHP) {
-    winnerId = team2.id;  // FIXED: Use team ID, not robot ID (Requirement 2.1)
-  } else {
-    // Equal HP - draw
-    isDraw = true;
-  }
 
   // Compute final endingPositions from the last events with position data
   // (later phases override phase1's endingPositions)

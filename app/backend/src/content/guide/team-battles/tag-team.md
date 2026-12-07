@@ -2,7 +2,7 @@
 title: "Tag Team Battles"
 description: "How Tag Team combat works — phased 1v1 battles with tag-in mechanics, Active/Reserve roles, rewards, LP, and how it differs from simultaneous 2v2 League."
 order: 2
-lastUpdated: "2026-11-21"
+lastUpdated: "2026-12-05"
 relatedArticles:
   - team-battles/overview
   - facilities/booking-office
@@ -25,7 +25,15 @@ The same 2v2 team can participate in both 2v2 League (simultaneous) and Tag Team
 1. **Round 1** — Both teams' Slot 1 (Active) robots face off in a 1v1 fight
 2. **Tag-in trigger** — When the Active robot yields (HP drops below yield threshold) or is destroyed, the Reserve robot tags in
 3. **Round 2** — The winning robot continues with its current HP against the fresh Reserve robot
-4. **Resolution** — The battle ends when one side has no robots left (both Active and Reserve defeated)
+4. **Resolution** — The battle ends when one side has no robots left (both Active and Reserve yielded or destroyed). That side loses, even if its last robot had more HP than the opponent's.
+
+### Time Limit and Draws
+
+A Tag Team battle has **5 minutes** of combat time, shared by all rounds: a round never ends the battle early on its own clock, so the Reserves get to fight. The battle is a **draw** when the 5 minutes run out with both sides still having a robot standing, whatever the HP, or when both sides lose their last robot at the same moment. This is the same rule as 1v1 and 2v2/3v3 League: there is no HP tiebreak.
+
+```callout-info
+Until December 2026 each round had its own 2-minute limit, and a round that ran out of time ended the whole battle in a draw, often before any Reserve had fought.
+```
 
 ### Slot Roles
 
