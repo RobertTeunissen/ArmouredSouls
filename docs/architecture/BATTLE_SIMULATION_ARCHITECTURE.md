@@ -1044,7 +1044,8 @@ All phases share one clock of `BATTLE_TIME_LIMIT` (300 s, `tagTeamTypes.ts`): ea
 The outcome follows the other league modes, with no HP tiebreak:
 - A side wins when the opponent has no robot left (its Reserve yielded or was destroyed) while it still has one.
 - Both sides running out at the same moment is a draw.
-- Reaching the 300 s limit is a draw, whatever the HP. A Reserve tagged in with no time left also ends in a draw.
+- Reaching the 300 s limit with both sides still standing is a draw, whatever the HP. A Reserve tagged in with no time left also ends in a draw.
+- A last robot that yields or is destroyed on the final tick still loses, as in 1v1: the simulator resolves the knockout before its time-limit check.
 
 Before Dec 2026, a battle that ended on a yield compared the two last fighters' HP, so a side whose Reserve yielded could still win against a weaker opponent that was still standing.
 

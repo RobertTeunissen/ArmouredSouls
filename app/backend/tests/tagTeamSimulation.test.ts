@@ -156,6 +156,17 @@ describe('simulateTagTeamBattle — outcome', () => {
     expect(result.battleLog.filter((e) => e.type === 'tag_in')).toHaveLength(2);
   });
 
+  it('a last robot knocked out on the final tick still loses, as in 1v1', async () => {
+    script(
+      { duration: 100, hp1: 0, hp2: 60, winner: 2 }, // A1 destroyed
+      { duration: 'limit', hp1: 0, hp2: 20, winner: 2 }, // R1 destroyed on the tick that reaches 300 s
+    );
+
+    const result = await simulateTagTeamBattle(team1, team2);
+
+    expect(result).toMatchObject({ isDraw: false, winnerId: team2.id, durationSeconds: 300 });
+  });
+
   it('is a draw when both last robots fall together', async () => {
     script(
       { duration: 30, hp1: 0, hp2: 0, winner: null },
