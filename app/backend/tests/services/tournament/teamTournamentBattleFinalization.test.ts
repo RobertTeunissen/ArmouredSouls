@@ -163,6 +163,8 @@ describe('processTeamTournamentBattle persisted-battle finalization', () => {
         won: false,
         yielded: true,
         opponentYielded: false,
+        // 202 yielded with HP left: its team is not all still standing (L41)
+        teamAllSurvived: false,
       })],
     ]));
     expect(mockScheduledMatchUpdate).toHaveBeenCalledWith({

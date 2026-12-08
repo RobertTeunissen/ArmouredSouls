@@ -650,9 +650,11 @@ async function executeSingleTeamBattle(
     stableId: number,
     won: boolean,
   ): Promise<void> => {
-    const teamAllSurvived = robots.every(
-      (robot) => (battleResult.participants.find(p => p.robotId === robot.id)?.finalHP ?? 0) > 0,
-    );
+    // L41 "all robots still standing": a yielded robot left the fight with HP
+    const teamAllSurvived = robots.every((robot) => {
+      const p = battleResult.participants.find(q => q.robotId === robot.id);
+      return (p?.finalHP ?? 0) > 0 && p?.yielded !== true;
+    });
     // C14 "Do You Yield?": any robot of the opposing team yielded
     const robotIds = new Set(robots.map(r => r.id));
     const opponentYielded = battleResult.participants.some(p => !robotIds.has(p.robotId) && p.yielded === true);

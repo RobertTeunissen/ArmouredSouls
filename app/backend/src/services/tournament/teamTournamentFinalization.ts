@@ -168,8 +168,11 @@ export async function awardTeamTournamentBattleAchievements(
   bracket: { round: number; maxRounds: number },
 ): Promise<void> {
   const teamSize = battleType === 'tournament_3v3' ? 3 : 2;
+  // L41 "all robots still standing": a yielded robot left the fight with HP
   const teamAllSurvived = (team: 1 | 2): boolean =>
-    participants.filter((participant) => participant.team === team).every((participant) => participant.finalHP > 0);
+    participants
+      .filter((participant) => participant.team === team)
+      .every((participant) => participant.finalHP > 0 && !participant.yielded);
   // Tuning and max HP are read here rather than taken from the battle-time
   // robots, so the first run and a checkpoint resume evaluate the same facts:
   // a resume loads unprepared robots whose maxHP is the stored value, while

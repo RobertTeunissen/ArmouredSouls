@@ -657,6 +657,21 @@ describe('teamBattleOrchestrator', () => {
       expect(context(10)).toMatchObject({ yielded: false, opponentYielded: true });
     });
 
+    it('a winning team with a yielded robot is not "all still standing" (L41)', async () => {
+      mockUnifiedScheduledMatches([makeScheduledMatch(1, 2)]);
+      const result = makeBattleResult(2, 1);
+      result.participants = result.participants.map((p) =>
+        p.robotId === 11 ? { ...p, yielded: true } : { ...p, yielded: false });
+      mockSimulateTeamBattle.mockReturnValue(result);
+
+      await executeScheduledTeamBattles(2);
+
+      const context = (id: number) => mockCheckAndAwardAchievements.mock.calls
+        .find((call) => call[1] === id)?.[2] as { teamAllSurvived: boolean } | undefined;
+      expect(context(10)?.teamAllSurvived).toBe(false);
+      expect(context(11)?.teamAllSurvived).toBe(false);
+    });
+
     it('should return empty results when no scheduled matches exist', async () => {
       mockUnifiedScheduledMatches([]);
 
