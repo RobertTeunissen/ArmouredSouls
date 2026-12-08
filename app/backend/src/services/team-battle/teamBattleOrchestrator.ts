@@ -317,7 +317,7 @@ async function executeSingleTeamBattle(
         fameAwarded: 0,
         damageDealt: Math.round(p.damageDealt),
         finalHP: Math.round(p.finalHP),
-        yielded: false,
+        yielded: p.yielded === true,
         destroyed: p.finalHP === 0,
       }));
 
@@ -558,7 +558,7 @@ async function executeSingleTeamBattle(
           isDraw,
           damageDealt: participant?.damageDealt ?? 0,
           finalHP: participant?.finalHP ?? 0,
-          yielded: false,
+          yielded: participant?.yielded === true,
           destroyed: (participant?.finalHP ?? 0) === 0,
           credits: robotCredits?.credits ?? 0,
           prestige: team1PrestigeShares.find(p => p.robotId === robot.id)?.credits ?? 0,
@@ -606,7 +606,7 @@ async function executeSingleTeamBattle(
             isDraw,
             damageDealt: participant?.damageDealt ?? 0,
             finalHP: participant?.finalHP ?? 0,
-            yielded: false,
+            yielded: participant?.yielded === true,
             destroyed: (participant?.finalHP ?? 0) === 0,
             credits: robotCredits?.credits ?? 0,
             prestige: team2PrestigeShares.find(p => p.robotId === robot.id)?.credits ?? 0,
@@ -653,6 +653,9 @@ async function executeSingleTeamBattle(
     const teamAllSurvived = robots.every(
       (robot) => (battleResult.participants.find(p => p.robotId === robot.id)?.finalHP ?? 0) > 0,
     );
+    // C14 "Do You Yield?": any robot of the opposing team yielded
+    const robotIds = new Set(robots.map(r => r.id));
+    const opponentYielded = battleResult.participants.some(p => !robotIds.has(p.robotId) && p.yielded === true);
     for (const robot of robots) {
       const participant = battleResult.participants.find(p => p.robotId === robot.id);
       const finalHP = participant?.finalHP ?? 0;
@@ -663,8 +666,8 @@ async function executeSingleTeamBattle(
         finalHpPercent: hpPercentOf(finalHP, robot.maxHP),
         eloChange: 0,
         opponentElo: 0,
-        yielded: false,
-        opponentYielded: false,
+        yielded: participant?.yielded === true,
+        opponentYielded,
         previousBattleLost: prevLost,
         damageDealt: participant?.damageDealt ?? 0,
         opponentDamageDealt: 0,

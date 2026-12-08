@@ -17,6 +17,7 @@
  */
 
 import { RobotWithWeapons, simulateBattleMulti, BattleConfig } from '../battle/combatSimulator';
+import { yieldedRobotNames } from '../battle/battleAchievementContext';
 import { createArena } from '../arena/arenaLayout';
 import { euclideanDistance } from '../arena/vector2d';
 import { TeamBattleError, TeamBattleErrorCode } from '../../errors/teamBattleErrors';
@@ -427,19 +428,26 @@ export function simulateTeamBattle(
 
   const isDraw = result.isDraw || winningSide === null;
 
-  // Build participant results
-  const participants: TeamBattleParticipantResult[] = trackers.map(tracker => ({
-    robotId: tracker.robotId,
-    team: tracker.team,
-    damageDealt: tracker.damageDealt,
-    damageTaken: tracker.damageTaken,
-    finalHP: result.finalStates
+  // Build participant results. A yield (left the fight with HP above 0) is read
+  // from the simulator's `yield` events, as KotH and Grand Melee do.
+  const yieldedNames = yieldedRobotNames(result.events);
+  const participants: TeamBattleParticipantResult[] = trackers.map(tracker => {
+    const finalHP = result.finalStates
       ? Math.max(0, result.finalStates[tracker.stateIndex]?.currentHP ?? 0)
-      : 0,
-    survivalSeconds: tracker.eliminatedAt !== null
-      ? Math.round(tracker.eliminatedAt * 10) / 10
-      : result.durationSeconds,
-  }));
+      : 0;
+    const name = allRobots[tracker.stateIndex]?.name;
+    return {
+      robotId: tracker.robotId,
+      team: tracker.team,
+      damageDealt: tracker.damageDealt,
+      damageTaken: tracker.damageTaken,
+      finalHP,
+      survivalSeconds: tracker.eliminatedAt !== null
+        ? Math.round(tracker.eliminatedAt * 10) / 10
+        : result.durationSeconds,
+      yielded: finalHP > 0 && name !== undefined && yieldedNames.has(name),
+    };
+  });
 
   // Add damage and focus fire events from the combat simulator's raw events
   // (elimination, shield regen and formation events come from the tick hook)

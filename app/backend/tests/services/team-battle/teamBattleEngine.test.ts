@@ -344,6 +344,36 @@ describe('teamBattleEngine', () => {
     });
   });
 
+  describe('yields are recorded per participant', () => {
+    it('marks robots that left by yielding, from the yield events, and never a destroyed robot', () => {
+      // Low damage and a 60% yield threshold: the weak side usually leaves with
+      // HP left. Several battles, so the check never depends on one dice roll.
+      let yieldsSeen = 0;
+      for (let run = 0; run < 8; run++) {
+        const team1 = [
+          createMockRobot(1, 'Strong-1', { currentHP: 200, maxHP: 200, weaponDamage: 8 }),
+          createMockRobot(2, 'Strong-2', { currentHP: 200, maxHP: 200, weaponDamage: 8 }),
+        ];
+        const team2 = [createMockRobot(3, 'Weak-1', { weaponDamage: 8 }), createMockRobot(4, 'Weak-2', { weaponDamage: 8 })]
+          .map((robot) => Object.assign(robot, { yieldThreshold: 60 }));
+
+        const result = simulateTeamBattle(team1, team2, 2);
+
+        const yieldEvents = new Set(
+          (result.detailedCombatEvents as Array<{ type?: string; defender?: string }>)
+            .filter((e) => e.type === 'yield' && e.defender)
+            .map((e) => e.defender),
+        );
+        const nameOf = new Map([...team1, ...team2].map((r) => [r.id, r.name]));
+        for (const p of result.participants) {
+          expect(p.yielded).toBe(p.finalHP > 0 && yieldEvents.has(nameOf.get(p.robotId)));
+          if (p.yielded) yieldsSeen++;
+        }
+      }
+      expect(yieldsSeen).toBeGreaterThan(0);
+    });
+  });
+
   describe('draw detection — 300 seconds elapsed (R1.7, R5.6)', () => {
     it('should declare a draw when both teams are very tanky', () => {
       // Very high HP, very low damage — battle should time out at 300s

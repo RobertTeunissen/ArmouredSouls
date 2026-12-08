@@ -31,6 +31,8 @@ export interface TeamTournamentAchievementParticipant {
   team: 1 | 2;
   damageDealt: number;
   finalHP: number;
+  /** Left the fight by yielding (HP above 0), as stored on the participant row. */
+  yielded: boolean;
   eloBefore: number;
   eloAfter: number;
 }
@@ -83,6 +85,7 @@ export async function resumeTeamTournamentBattleFinalization(
       damageTaken: 0,
       finalHP: participant.finalHP,
       survivalSeconds: battle.durationSeconds,
+      yielded: participant.yielded,
     })),
     battleLog: [],
     detailedCombatEvents: [],
@@ -117,6 +120,7 @@ export async function resumeTeamTournamentBattleFinalization(
       team: participant.team as 1 | 2,
       damageDealt: participant.damageDealt,
       finalHP: participant.finalHP,
+      yielded: participant.yielded,
       eloBefore: participant.eloBefore,
       eloAfter: participant.eloAfter,
     })),
@@ -200,8 +204,9 @@ export async function awardTeamTournamentBattleAchievements(
       finalHpPercent: hpPercentOf(participant.finalHP, combatMaxHP.get(participant.robotId) ?? robot.maxHP),
       eloChange: participant.eloAfter - participant.eloBefore,
       opponentElo: participant.team === 1 ? team1OpponentElo : team2OpponentElo,
-      yielded: false,
-      opponentYielded: false,
+      yielded: participant.yielded,
+      // C14 "Do You Yield?": any robot of the opposing team yielded
+      opponentYielded: participants.some((other) => other.team !== participant.team && other.yielded),
       previousBattleLost,
       damageDealt: participant.damageDealt,
       opponentDamageDealt: 0,

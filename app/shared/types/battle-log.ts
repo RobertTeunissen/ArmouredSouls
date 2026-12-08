@@ -65,6 +65,8 @@ export interface TeamBattleParticipantResult {
   damageTaken: number;
   finalHP: number;
   survivalSeconds: number;
+  /** Left the fight by yielding (HP above 0). Absent in battle logs written before Dec 2026. */
+  yielded?: boolean;
 }
 
 /** A focus-fire occurrence, aggregated for the team battle metrics. */

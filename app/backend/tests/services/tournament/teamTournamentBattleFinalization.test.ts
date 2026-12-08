@@ -73,10 +73,11 @@ const persistedBattle = {
   winningSide: 1,
   durationSeconds: 60,
   participants: [
-    { battleId: 501, robotId: 101, team: 1, damageDealt: 600, finalHP: 800, eloBefore: 1500, eloAfter: 1516 },
-    { battleId: 501, robotId: 102, team: 1, damageDealt: 500, finalHP: 700, eloBefore: 1490, eloAfter: 1506 },
-    { battleId: 501, robotId: 201, team: 2, damageDealt: 250, finalHP: 0, eloBefore: 1480, eloAfter: 1464 },
-    { battleId: 501, robotId: 202, team: 2, damageDealt: 300, finalHP: 0, eloBefore: 1470, eloAfter: 1454 },
+    { battleId: 501, robotId: 101, team: 1, damageDealt: 600, finalHP: 800, yielded: false, eloBefore: 1500, eloAfter: 1516 },
+    { battleId: 501, robotId: 102, team: 1, damageDealt: 500, finalHP: 700, yielded: false, eloBefore: 1490, eloAfter: 1506 },
+    { battleId: 501, robotId: 201, team: 2, damageDealt: 250, finalHP: 0, yielded: false, eloBefore: 1480, eloAfter: 1464 },
+    // Robot 202 left the fight by yielding with HP left.
+    { battleId: 501, robotId: 202, team: 2, damageDealt: 300, finalHP: 80, yielded: true, eloBefore: 1470, eloAfter: 1454 },
   ],
 };
 
@@ -140,6 +141,9 @@ describe('processTeamTournamentBattle persisted-battle finalization', () => {
         yieldThreshold: 0,
         hasTuning: false,
         hasMainWeapon: true,
+        // An opposing robot yielded (C14 "Do You Yield?")
+        yielded: false,
+        opponentYielded: true,
       })],
       [11110, 102, expect.objectContaining({
         won: true,
@@ -152,6 +156,13 @@ describe('processTeamTournamentBattle persisted-battle finalization', () => {
       [11110, 201, expect.objectContaining({
         won: false,
         finalHpPercent: 0,
+        yielded: false,
+        opponentYielded: false,
+      })],
+      [11110, 202, expect.objectContaining({
+        won: false,
+        yielded: true,
+        opponentYielded: false,
       })],
     ]));
     expect(mockScheduledMatchUpdate).toHaveBeenCalledWith({
