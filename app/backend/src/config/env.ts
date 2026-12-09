@@ -25,6 +25,7 @@
 import { z } from 'zod';
 import { config as loadDotenv } from 'dotenv';
 import cron from 'node-cron';
+import { resolveDbPoolMax } from '../lib/dbPoolConfig';
 
 // ---------------------------------------------------------------------------
 // dotenv side-effect
@@ -157,6 +158,14 @@ const EnvSchema = z
     /** Release label shown on Cycle Controls' "Backend restarted" markers. */
     DEPLOY_TAG: z.string().max(80).optional(),
 
+    // ── Database ───────────────────────────────────────────────────────
+    /** Statement timeout for Prisma queries (ms, default 30000). */
+    DB_STATEMENT_TIMEOUT_MS: numericString(30_000, { min: 0 }),
+    /** pg pool size (default 15); parsed by `resolveDbPoolMax`. */
+    DB_POOL_MAX: z
+      .string()
+      .optional()
+      .transform((val) => resolveDbPoolMax(val ?? '')),
   })
   .superRefine((env, ctx) => {
     // CORS runs with `credentials: true`, so a wildcard would let any site make
@@ -280,6 +289,10 @@ export interface EnvConfig {
   deployTag: string | undefined;
   /** Force-enable image moderation in development and test environments. */
   enableModeration: boolean;
+  /** Statement timeout for Prisma queries (ms). */
+  dbStatementTimeoutMs: number;
+  /** Database pool max connections. */
+  dbPoolMax: number;
 }
 
 /** Token lifetime everywhere except acceptance. */
@@ -343,6 +356,8 @@ const toEnvConfig = (parsed: z.infer<typeof EnvSchema>): EnvConfig => ({
   appBaseUrl: parsed.APP_BASE_URL || undefined,
   deployTag: parsed.DEPLOY_TAG || undefined,
   enableModeration: parsed.ENABLE_MODERATION,
+  dbStatementTimeoutMs: parsed.DB_STATEMENT_TIMEOUT_MS,
+  dbPoolMax: parsed.DB_POOL_MAX,
 });
 
 /**

@@ -1,8 +1,8 @@
 import express, { Response } from 'express';
 import { authenticateToken, AuthRequest } from '../middleware/auth';
-import prisma from '../lib/prisma';
 import { validateRequest } from '../middleware/schemaValidator';
 import { TimedCache } from '../lib/timedCache';
+import { getAllWeapons } from '../services/shared';
 
 const router = express.Router();
 
@@ -18,9 +18,7 @@ router.get('/', authenticateToken, validateRequest({}), async (req: AuthRequest,
       return;
     }
 
-    const weapons = await prisma.weapon.findMany({
-      orderBy: { cost: 'asc' },
-    });
+    const weapons = await getAllWeapons();
 
     weaponsCache.set(weapons);
     res.set('Cache-Control', 'public, max-age=1800');

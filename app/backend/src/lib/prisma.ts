@@ -3,7 +3,6 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { Pool, type PoolClient } from 'pg';
 import dotenv from 'dotenv';
 import { getConfig } from '../config/env';
-import { resolveDbPoolMax } from './dbPoolConfig';
 
 dotenv.config();
 
@@ -77,11 +76,11 @@ function createPrismaClient(): PrismaClient {
   // parameter and is ignored by the pg driver adapter; this is the real cap.
   // Configurable via DB_POOL_MAX; keep it below the server's max_connections.
   // The Automaton Turn_Step sizes its parallelism from the same value.
-  const poolMax = resolveDbPoolMax();
+  const poolMax = getConfig().dbPoolMax;
 
   // Statement timeout (ms): kills queries that exceed this duration to prevent
   // pool starvation from runaway queries. Default 30s; configurable via DB_STATEMENT_TIMEOUT_MS.
-  const statementTimeoutMs = parseInt(process.env.DB_STATEMENT_TIMEOUT_MS || '30000', 10);
+  const statementTimeoutMs = getConfig().dbStatementTimeoutMs;
 
   const pool = new Pool({
     connectionString: databaseUrl,

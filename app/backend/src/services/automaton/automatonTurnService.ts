@@ -44,7 +44,6 @@ import prisma from '../../lib/prisma';
 import logger from '../../config/logger';
 import { AutomatonError, AutomatonErrorCode } from '../../errors/automatonErrors';
 import { getConfig } from '../../config/env';
-import { resolveDbPoolMax } from '../../lib/dbPoolConfig';
 import { resolveCanonicalCycleIdentity } from '../cycle/canonicalCycleIdentity';
 import { nextScheduledJobRunAt } from '../cycle/schedulerWindow';
 import { SUBSCRIBABLE_EVENT_TYPES } from '../subscription/eventRegistry';
@@ -581,7 +580,7 @@ export async function runTurnStep(input: TurnStepInput, deps: TurnStepDependenci
     const config = getConfig();
     const concurrency = effectiveTurnConcurrency(
       deps.concurrency ?? config.automatonTurnConcurrency,
-      deps.poolMax ?? resolveDbPoolMax(),
+      deps.poolMax ?? config.dbPoolMax,
     );
     const nextScheduledJobAt = deps.nextScheduledJobAt ?? ((ms: number): number | null => nextScheduledJobRunAt(config, ms));
     const deadline = resolveTurnStepDeadline({

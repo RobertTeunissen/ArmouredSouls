@@ -186,22 +186,20 @@ jest.mock('../src/services/battle/baseOrchestrator', () => ({
   getCurrentCycleNumber: jest.fn().mockResolvedValue(1),
 }));
 
+// The placement throttles are only non-zero in production (they are read from
+// `getConfig().nodeEnv` at the start of each run), so this suite reports
+// production through the config mock. The mock is scoped to this file.
+jest.mock('../src/config/env', () => {
+  const actual = jest.requireActual<typeof import('../src/config/env')>('../src/config/env');
+  return {
+    ...actual,
+    getConfig: () => ({ ...actual.getConfig(), nodeEnv: 'production' }),
+  };
+});
+
 // ─── Import after mocks ─────────────────────────────────────────────
-//
-// Loaded through `require` rather than `import` on purpose. The four throttle
-// constants are module-level and gated on production:
-//
-//   const MATCH_THROTTLE_MS = process.env.NODE_ENV === 'production' ? 500 : 0;
-//
-// so the delays this suite exists to measure are all 0 under `NODE_ENV=test`.
-// An ES import is hoisted above any statement, which is why the environment has
-// to be set around a require instead. It is restored on the next line so the
-// setting cannot leak to another suite sharing this worker.
-const previousNodeEnv = process.env.NODE_ENV;
-process.env.NODE_ENV = 'production';
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const { executeScheduledKothBattles } = require('../src/services/koth/kothBattleOrchestrator') as
-  typeof import('../src/services/koth/kothBattleOrchestrator');
+import { executeScheduledKothBattles } from '../src/services/koth/kothBattleOrchestrator';
+
 const {
   awardBattleStreamingRevenue,
   awardCreditsWithLedger,
@@ -224,7 +222,6 @@ const { simulateBattleMulti } = jest.requireMock('../src/services/battle/combatS
 const { buildKothGameModeConfig } = jest.requireMock('../src/services/arena/kothEngine') as {
   buildKothGameModeConfig: jest.Mock;
 };
-process.env.NODE_ENV = previousNodeEnv;
 
 // ─── Test helpers ────────────────────────────────────────────────────
 
