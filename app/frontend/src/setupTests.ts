@@ -52,6 +52,8 @@ Object.defineProperty(window, 'sessionStorage', {
 
 // Mock window.location.hash
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-delete (window as any).location;
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-window.location = { hash: '' } as any;
+Object.defineProperty(window, 'location', {
+  configurable: true,
+  writable: true,
+  value: { hash: '', replace: vi.fn(), assign: vi.fn() } as any,
+});

@@ -24,7 +24,7 @@
 
 import { z } from 'zod';
 import { config as loadDotenv } from 'dotenv';
-import cron from 'node-cron';
+import * as cron from 'node-cron';
 
 // ---------------------------------------------------------------------------
 // dotenv side-effect
