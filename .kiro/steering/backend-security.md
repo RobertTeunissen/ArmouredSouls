@@ -11,5 +11,5 @@ fileMatchPattern: "**/backend/src/routes/**,**/backend/src/middleware/**,**/back
 - Put authenticated per-user rate limiting after authentication; use the authenticated user id as the key and record violations with `securityMonitor`. Destructive endpoints need dedicated limits.
 - `requireAdmin` logs authorization failures and returns only the generic admin-access response.
 - Business failures use domain `AppError` classes and codes. Let errors reach `errorHandler`; never leak internals.
-- Never log secrets, tokens, passwords, or sensitive payloads. Validate uploads and use the moderation service’s fail-closed behavior; always dispose TensorFlow tensors.
+- Never log secrets, tokens, passwords, or sensitive payloads. Validate uploads and use the moderation service’s fail-closed behavior.
 - Keep the security contract in `docs/architecture/PRD_SECURITY.md`; this file contains implementation reminders only.

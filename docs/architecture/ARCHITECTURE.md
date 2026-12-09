@@ -112,7 +112,7 @@ Armoured Souls is a monolithic Node.js application with a React SPA frontend, de
 - **Rate Limiting**: express-rate-limit 8
 - **Process Manager**: PM2 (production)
 - **Testing**: Jest 30, Supertest 7, fast-check 4
-- **Content Moderation**: nsfwjs and `@tensorflow/tfjs-node`
+- **Content Moderation**: nsfwjs MobileNetV2 model converted to ONNX (`app/backend/models/`), run with `onnxruntime-node`
 - **Image Processing**: sharp
 - **File Upload**: multer
 

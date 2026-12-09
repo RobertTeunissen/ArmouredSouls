@@ -17,30 +17,18 @@
 
 import * as fc from 'fast-check';
 
-// Shared mock references — reassigned per isolateModules call
-let mockClassify: jest.Mock;
-let mockDispose: jest.Mock;
-let mockLoad: jest.Mock;
-let mockDecodeImage: jest.Mock;
+// Shared mock reference — reassigned per isolateModules call
+let mockRun: jest.Mock;
 
-/**
- * Build a predictions array from a score object.
- * nsfwjs returns PascalCase classNames; the service lowercases them.
- */
-function makePredictions(scores: {
+/** Model output for the given scores, in the model's class order. */
+function makeOutput(scores: {
   neutral: number;
   drawing: number;
   hentai: number;
   porn: number;
   sexy: number;
-}): { className: string; probability: number }[] {
-  return [
-    { className: 'Neutral', probability: scores.neutral },
-    { className: 'Drawing', probability: scores.drawing },
-    { className: 'Hentai', probability: scores.hentai },
-    { className: 'Porn', probability: scores.porn },
-    { className: 'Sexy', probability: scores.sexy },
-  ];
+}): Record<string, { data: number[] }> {
+  return { dense_3: { data: [scores.drawing, scores.hentai, scores.neutral, scores.porn, scores.sexy] } };
 }
 
 /**
@@ -48,21 +36,16 @@ function makePredictions(scores: {
  * Each call gets its own module scope so the singleton doesn't leak between tests.
  */
 async function createService(): Promise<any> {
-  mockClassify = jest.fn();
-  mockDispose = jest.fn();
-  mockLoad = jest.fn();
-  mockDecodeImage = jest.fn();
-
-  mockLoad.mockResolvedValue({ classify: mockClassify });
-  mockDecodeImage.mockReturnValue({ dispose: mockDispose });
+  mockRun = jest.fn().mockResolvedValue(makeOutput({ neutral: 1, drawing: 0, hentai: 0, porn: 0, sexy: 0 }));
+  const session = { inputNames: ['input'], outputNames: ['dense_3'], run: mockRun };
 
   let service: any;
   let initializationPromise: Promise<void> | undefined;
 
   jest.isolateModules(() => {
-    jest.doMock('nsfwjs', () => ({ load: mockLoad }));
-    jest.doMock('@tensorflow/tfjs-node', () => ({
-      tensor3d: () => ({ dispose: mockDispose }),
+    jest.doMock('onnxruntime-node', () => ({
+      InferenceSession: { create: jest.fn().mockResolvedValue(session) },
+      Tensor: class {},
     }));
     jest.doMock('sharp', () => {
       const mockSharp = () => ({
@@ -132,7 +115,7 @@ describe('ContentModerationService Property Tests', () => {
 
       await fc.assert(
         fc.asyncProperty(scoreDistribution, async (scores) => {
-          mockClassify.mockResolvedValue(makePredictions(scores));
+          mockRun.mockResolvedValue(makeOutput(scores));
 
           const result = await service.classifyImage(Buffer.from('test'));
 
@@ -204,7 +187,7 @@ describe('ContentModerationService Property Tests', () => {
 
       await fc.assert(
         fc.asyncProperty(nsfwSafeScores, async (scores) => {
-          mockClassify.mockResolvedValue(makePredictions(scores));
+          mockRun.mockResolvedValue(makeOutput(scores));
 
           const result = await service.classifyImage(Buffer.from('test'));
 

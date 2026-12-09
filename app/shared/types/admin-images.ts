@@ -99,7 +99,7 @@ export interface RemoveImageResult {
   archivedCleared: number;
 }
 
-/** `uploaded_images.moderation_scores`: the nsfwjs class scores at upload. */
+/** `uploaded_images.moderation_scores`: the moderation model's (nsfwjs MobileNetV2) class scores at upload. */
 export interface ModerationScores {
   drawing: number;
   hentai: number;

@@ -46,11 +46,9 @@
   "pnpm": {
     "overrides": {
       "test-exclude": "^7.0.1",
-      "tar": "7.5.21",
       "js-yaml": ">=4.2.0",
       "adm-zip": "0.6.1",
       "sharp": "0.35.5",
-      "brace-expansion@1.1.15": "1.1.21",
       "brace-expansion@5.0.6": "5.0.12",
       "deepmerge-ts": "8.0.0",
       "fast-uri": "3.1.9",
@@ -64,21 +62,16 @@
       "cross-spawn@>=7.0.0 <7.1.1": "7.1.1"
     },
     "onlyBuiltDependencies": [
-      "@tensorflow/tfjs-node",
       "bcrypt",
       "esbuild",
       "sharp",
       "prisma",
       "@prisma/engines"
-    ],
-    "patchedDependencies": {
-      "@tensorflow/tfjs-node@4.22.0": "patches/@tensorflow__tfjs-node@4.22.0.patch"
-    }
+    ]
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
-    "@tensorflow/tfjs-node": "^4.22.0",
     "bcrypt": "^6.0.0",
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",
@@ -89,7 +82,7 @@
     "jsonwebtoken": "^9.0.3",
     "multer": "^2.5.0",
     "node-cron": "^4.6.0",
-    "nsfwjs": "^4.3.0",
+    "onnxruntime-node": "1.31.1",
     "pg": "^8.23.1",
     "prisma": "^7.10.1",
     "sharp": "^0.35.5",
@@ -114,6 +107,7 @@
     "fast-check": "^4.10.3",
     "globals": "^17.14.0",
     "jest": "^30.5.2",
+    "jest-environment-node": "30.5.2",
     "supertest": "^7.3.2",
     "ts-jest": "^29.4.15",
     "typescript": "^6.0.3",
