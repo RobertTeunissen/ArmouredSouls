@@ -298,9 +298,11 @@ jobs:
         run: pnpm install --frozen-lockfile
       
       # Run pnpm audit to catch new advisories between lockfile updates.
+      # This step is informational; the authoritative audit gate is in security-audit.
       - name: Run pnpm audit
         working-directory: ./app/frontend
         run: pnpm audit --audit-level=info
+        continue-on-error: true
       
       - name: Lint frontend code
         working-directory: ./app/frontend
@@ -534,9 +536,11 @@ jobs:
         working-directory: ./app/frontend
         run: pnpm install --frozen-lockfile --ignore-scripts
 
+      # This step is informational; the authoritative audit gate is below.
       - name: Run pnpm audit
         working-directory: ./app/frontend
         run: pnpm audit --audit-level=info
+        continue-on-error: true
 
       # Gate logic lives in .github/scripts/audit-gate.mjs (shared by both apps).
       # It fails on unallowlisted high/critical production advisories, and fails

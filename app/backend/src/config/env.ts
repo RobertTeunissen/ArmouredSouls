@@ -162,8 +162,8 @@ const EnvSchema = z
     GENERATED_STABLE_TARGET: numericString(150, { min: 0 }),
     /** Statement timeout for Prisma queries (ms, default 30000). */
     DB_STATEMENT_TIMEOUT_MS: numericString(30_000),
-    /** Database pool max connections (default derived from NODE_ENV). */
-    DB_POOL_MAX: numericString(20, { min: 1, max: 100 }),
+    /** Database pool max connections (default 15, max 100). */
+    DB_POOL_MAX: numericString(15, { min: 1, max: 100 }),
 
   })
   .superRefine((env, ctx) => {
