@@ -12,10 +12,21 @@ export const DEFAULT_DB_POOL_MAX = 15;
 /**
  * Parse `DB_POOL_MAX`. A value that is not an integer of at least 1 falls
  * back to DEFAULT_DB_POOL_MAX, so `pg.Pool` never receives NaN.
+ * 
+ * If `raw` is not provided and `process.env.DB_POOL_MAX` is set, it will use that.
+ * Otherwise falls back to DEFAULT_DB_POOL_MAX (15).
  */
-export function resolveDbPoolMax(raw: string | undefined = process.env.DB_POOL_MAX): number {
-  if (raw === undefined || raw.trim() === '') return DEFAULT_DB_POOL_MAX;
-  const parsed = Number(raw.trim());
-  if (!Number.isInteger(parsed) || parsed < 1) return DEFAULT_DB_POOL_MAX;
-  return parsed;
+export function resolveDbPoolMax(raw?: string): number {
+  // Use raw value if provided
+  if (raw !== undefined && raw.trim() !== '') {
+    const parsed = Number(raw.trim());
+    if (Number.isInteger(parsed) && parsed >= 1) return parsed;
+  }
+  // Fall back to process.env.DB_POOL_MAX if set (for backward compatibility)
+  if (process.env.DB_POOL_MAX !== undefined) {
+    const parsed = Number(process.env.DB_POOL_MAX);
+    if (Number.isInteger(parsed) && parsed >= 1) return parsed;
+  }
+  // Final fallback
+  return DEFAULT_DB_POOL_MAX;
 }

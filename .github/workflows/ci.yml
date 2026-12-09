@@ -297,6 +297,11 @@ jobs:
         working-directory: ./app/frontend
         run: pnpm install --frozen-lockfile
       
+      # Run pnpm audit to catch new advisories between lockfile updates.
+      - name: Run pnpm audit
+        working-directory: ./app/frontend
+        run: pnpm audit --audit-level=info
+      
       - name: Lint frontend code
         working-directory: ./app/frontend
         run: pnpm run lint
@@ -519,9 +524,19 @@ jobs:
         working-directory: ./app/backend
         run: pnpm install --frozen-lockfile --ignore-scripts
 
+      # Run pnpm audit to catch new advisories between lockfile updates.
+      # This is informational — the gate in audit-gate.mjs is authoritative.
+      - name: Run pnpm audit
+        working-directory: ./app/backend
+        run: pnpm audit --audit-level=info
+
       - name: Install frontend dependencies
         working-directory: ./app/frontend
         run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Run pnpm audit
+        working-directory: ./app/frontend
+        run: pnpm audit --audit-level=info
 
       # Gate logic lives in .github/scripts/audit-gate.mjs (shared by both apps).
       # It fails on unallowlisted high/critical production advisories, and fails

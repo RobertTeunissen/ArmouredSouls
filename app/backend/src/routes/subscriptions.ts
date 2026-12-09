@@ -25,7 +25,7 @@ import {
 import { getEligibleEvents } from '../services/subscription/rosterEligibilityFilter';
 import { achievementService } from '../services/achievement';
 import logger from '../config/logger';
-import prisma from '../lib/prisma';
+import { getRobotCountForUser } from '../services/shared';
 import type { UnlockedAchievement } from '../shared/types';
 
 const router = express.Router();
@@ -99,7 +99,7 @@ router.get(
   authenticateToken,
   validateRequest({}),
   async (req: AuthRequest, res: Response) => {
-    const robotCount = await prisma.robot.count({ where: { userId: req.user!.userId } });
+    const robotCount = await getRobotCountForUser(req.user!.userId);
     const events = getEligibleEvents(robotCount);
     res.json({ events });
   },

@@ -581,7 +581,7 @@ export async function runTurnStep(input: TurnStepInput, deps: TurnStepDependenci
     const config = getConfig();
     const concurrency = effectiveTurnConcurrency(
       deps.concurrency ?? config.automatonTurnConcurrency,
-      deps.poolMax ?? resolveDbPoolMax(),
+      deps.poolMax ?? resolveDbPoolMax(process.env.DB_POOL_MAX),
     );
     const nextScheduledJobAt = deps.nextScheduledJobAt ?? ((ms: number): number | null => nextScheduledJobRunAt(config, ms));
     const deadline = resolveTurnStepDeadline({

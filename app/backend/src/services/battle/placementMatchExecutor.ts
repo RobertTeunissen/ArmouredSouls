@@ -21,6 +21,7 @@
 
 import type { Prisma } from '../../../generated/prisma';
 import prisma from '../../lib/prisma';
+import { getConfig } from '../../config/env';
 import logger from '../../config/logger';
 import { resolvePlacementBye } from '../scheduling/thinInstanceByes';
 import { handleMatchFailure } from './matchFailurePolicy';
@@ -30,15 +31,15 @@ import type { PlacementMode } from './placementBattleSteps';
 const throttle = (ms: number): Promise<void> => new Promise(resolve => setTimeout(resolve, ms));
 
 /** Delay between processing each match (ms) - 0 locally, 500 on server */
-const MATCH_THROTTLE_MS = process.env.NODE_ENV === 'production' ? 500 : 0;
+const MATCH_THROTTLE_MS = getConfig().nodeEnv === 'production' ? 500 : 0;
 /** Number of matches to process before a longer cooldown pause */
 const BATCH_SIZE = 10;
 /** Cooldown pause between batches to allow GC and free memory (ms) */
-const BATCH_COOLDOWN_MS = process.env.NODE_ENV === 'production' ? 5000 : 0;
+const BATCH_COOLDOWN_MS = getConfig().nodeEnv === 'production' ? 5000 : 0;
 /** Number of matches before a super-batch pause for heavy GC (memory safety) */
 const SUPER_BATCH_SIZE = 20;
 /** Long pause between super-batches to ensure memory is reclaimed (ms) */
-const SUPER_BATCH_COOLDOWN_MS = process.env.NODE_ENV === 'production' ? 30000 : 0;
+const SUPER_BATCH_COOLDOWN_MS = getConfig().nodeEnv === 'production' ? 30000 : 0;
 
 /** A scheduled placement match as read from the unified scheduling table. */
 export type ScheduledPlacementMatch = Prisma.ScheduledMatchGetPayload<{ include: { participants: true } }>;

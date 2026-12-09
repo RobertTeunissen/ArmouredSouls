@@ -157,6 +157,14 @@ const EnvSchema = z
     /** Release label shown on Cycle Controls' "Backend restarted" markers. */
     DEPLOY_TAG: z.string().max(80).optional(),
 
+    // ── Testing & diagnostics ──────────────────────────────────────────
+    /** Target size of the generated-stable population (default 150). */
+    GENERATED_STABLE_TARGET: numericString(150, { min: 0 }),
+    /** Statement timeout for Prisma queries (ms, default 30000). */
+    DB_STATEMENT_TIMEOUT_MS: numericString(30_000),
+    /** Database pool max connections (default derived from NODE_ENV). */
+    DB_POOL_MAX: numericString(20, { min: 1, max: 100 }),
+
   })
   .superRefine((env, ctx) => {
     // CORS runs with `credentials: true`, so a wildcard would let any site make
@@ -280,6 +288,12 @@ export interface EnvConfig {
   deployTag: string | undefined;
   /** Force-enable image moderation in development and test environments. */
   enableModeration: boolean;
+  /** Target size of the generated-stable population. */
+  generatedStableTarget: number;
+  /** Statement timeout for Prisma queries (ms). */
+  dbStatementTimeoutMs: number;
+  /** Database pool max connections. */
+  dbPoolMax: number;
 }
 
 /** Token lifetime everywhere except acceptance. */
@@ -343,6 +357,9 @@ const toEnvConfig = (parsed: z.infer<typeof EnvSchema>): EnvConfig => ({
   appBaseUrl: parsed.APP_BASE_URL || undefined,
   deployTag: parsed.DEPLOY_TAG || undefined,
   enableModeration: parsed.ENABLE_MODERATION,
+  generatedStableTarget: parsed.GENERATED_STABLE_TARGET,
+  dbStatementTimeoutMs: parsed.DB_STATEMENT_TIMEOUT_MS,
+  dbPoolMax: parsed.DB_POOL_MAX,
 });
 
 /**

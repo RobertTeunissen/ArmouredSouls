@@ -15,17 +15,11 @@ import type { RobotMetric } from '../services/analytics/robotPerformanceService'
 import { getCurrentCycle } from '../services/analytics/cycleAnalyticsService';
 import { unifiedFacilityROIService } from '../services/economy/unifiedFacilityROIService';
 import { calculateTrendLine } from '../services/analytics/trendHelpers';
-import prisma from '../lib/prisma';
-import {
-  AppError,
-  RobotError,
-  RobotErrorCode,
-  AuthError,
-  AuthErrorCode,
-} from '../errors';
+import { AppError } from '../errors';
 import { validateRequest, validated } from '../middleware/schemaValidator';
 import { positiveIntParam } from '../utils/securityValidation';
 import { parseCycleRange } from '../utils/cycleRangeParser';
+import { requireRobotExists, requireUserExists } from '../services/shared';
 
 const router = express.Router();
 
@@ -48,22 +42,6 @@ const robotMetricQuerySchema = z.object({
   includeMovingAverage: z.string().max(10).optional(),
   includeTrendLine: z.string().max(10).optional(),
 });
-
-// --- Shared validation helpers ---
-
-async function requireRobotExists(robotId: number): Promise<void> {
-  const robot = await prisma.robot.findUnique({ where: { id: robotId } });
-  if (!robot) {
-    throw new RobotError(RobotErrorCode.ROBOT_NOT_FOUND, `Robot with ID ${robotId} does not exist`, 404);
-  }
-}
-
-async function requireUserExists(userId: number): Promise<void> {
-  const user = await prisma.user.findUnique({ where: { id: userId } });
-  if (!user) {
-    throw new AuthError(AuthErrorCode.USER_NOT_FOUND, `User with ID ${userId} does not exist`, 404);
-  }
-}
 
 const VALID_METRIC_NAMES = ['elo', 'fame', 'damageDealt', 'damageReceived', 'wins', 'losses', 'draws', 'kills', 'creditsEarned'];
 
