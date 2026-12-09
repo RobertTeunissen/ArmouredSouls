@@ -31,6 +31,8 @@ export interface TeamTournamentAchievementParticipant {
   team: 1 | 2;
   damageDealt: number;
   finalHP: number;
+  /** Left the fight by yielding (HP above 0), as stored on the participant row. */
+  yielded: boolean;
   eloBefore: number;
   eloAfter: number;
 }
@@ -83,6 +85,7 @@ export async function resumeTeamTournamentBattleFinalization(
       damageTaken: 0,
       finalHP: participant.finalHP,
       survivalSeconds: battle.durationSeconds,
+      yielded: participant.yielded,
     })),
     battleLog: [],
     detailedCombatEvents: [],
@@ -117,6 +120,7 @@ export async function resumeTeamTournamentBattleFinalization(
       team: participant.team as 1 | 2,
       damageDealt: participant.damageDealt,
       finalHP: participant.finalHP,
+      yielded: participant.yielded,
       eloBefore: participant.eloBefore,
       eloAfter: participant.eloAfter,
     })),
@@ -164,8 +168,11 @@ export async function awardTeamTournamentBattleAchievements(
   bracket: { round: number; maxRounds: number },
 ): Promise<void> {
   const teamSize = battleType === 'tournament_3v3' ? 3 : 2;
+  // L41 "all robots still standing": a yielded robot left the fight with HP
   const teamAllSurvived = (team: 1 | 2): boolean =>
-    participants.filter((participant) => participant.team === team).every((participant) => participant.finalHP > 0);
+    participants
+      .filter((participant) => participant.team === team)
+      .every((participant) => participant.finalHP > 0 && !participant.yielded);
   // Tuning and max HP are read here rather than taken from the battle-time
   // robots, so the first run and a checkpoint resume evaluate the same facts:
   // a resume loads unprepared robots whose maxHP is the stored value, while
@@ -200,8 +207,9 @@ export async function awardTeamTournamentBattleAchievements(
       finalHpPercent: hpPercentOf(participant.finalHP, combatMaxHP.get(participant.robotId) ?? robot.maxHP),
       eloChange: participant.eloAfter - participant.eloBefore,
       opponentElo: participant.team === 1 ? team1OpponentElo : team2OpponentElo,
-      yielded: false,
-      opponentYielded: false,
+      yielded: participant.yielded,
+      // C14 "Do You Yield?": any robot of the opposing team yielded
+      opponentYielded: participants.some((other) => other.team !== participant.team && other.yielded),
       previousBattleLost,
       damageDealt: participant.damageDealt,
       opponentDamageDealt: 0,

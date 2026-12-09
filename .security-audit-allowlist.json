@@ -119,6 +119,20 @@
       "justification": "Only fixed in tar 8 (decompression DoS bypassing maxDecompressionRatio). Same reasoning as the other tar entries: tar 8 removes the Node.js stream API that @tensorflow/tfjs-node 4.22 (latest, still tar ^6.2.1) and @mapbox/node-pre-gyp 1.0.9 use, so tar stays pinned at 7.5.21. tar only extracts archives from fixed HTTPS URLs in those install scripts, is not loaded at runtime, and the backend never extracts user-supplied archives. Re-checked 2026-12-05: no tfjs-node release supports tar 8. Remove together with the other tar entries.",
       "reviewDate": "2026-12-05",
       "nextReviewDate": "2027-03-02"
+    },
+    {
+      "id": "GHSA-5qxq-cgm8-6j7r",
+      "package": "tar",
+      "justification": "Only fixed in tar 8 (async extract: deep symlink linkpath reaches quadratic getDirs, heap-exhaustion DoS). Same reasoning as the other tar entries: tar 8 removes the Node.js stream API that @tensorflow/tfjs-node 4.22 (latest, still tar ^6.2.1) and @mapbox/node-pre-gyp 1.0.9 use, so tar stays pinned at 7.5.21. tar only extracts archives from fixed HTTPS URLs in those install scripts, is not loaded at runtime, and the backend never extracts user-supplied archives. Re-checked 2026-12-07: no tfjs-node release supports tar 8. Remove together with the other tar entries.",
+      "reviewDate": "2026-12-07",
+      "nextReviewDate": "2027-03-02"
+    },
+    {
+      "id": "GHSA-343g-5v7x-x325",
+      "package": "tar",
+      "justification": "Only fixed in tar 8 (uncapped linkpath drives quadratic getDirs in async path reservation, OOM DoS). Same reasoning as the other tar entries: tar 8 removes the Node.js stream API that @tensorflow/tfjs-node 4.22 (latest, still tar ^6.2.1) and @mapbox/node-pre-gyp 1.0.9 use, so tar stays pinned at 7.5.21. tar only extracts archives from fixed HTTPS URLs in those install scripts, is not loaded at runtime, and the backend never extracts user-supplied archives. Re-checked 2026-12-07: no tfjs-node release supports tar 8. Remove together with the other tar entries.",
+      "reviewDate": "2026-12-07",
+      "nextReviewDate": "2027-03-02"
     }
   ],
   "_entrySchema": {

@@ -75,6 +75,8 @@ model BattleParticipant {
 }
 ```
 
+`yielded` means the robot left the fight by yielding with HP above 0. KotH, Grand Melee and, since Dec 2026, 2v2/3v3 League and team tournaments (via `teamBattleEngine`) read it from the simulator's `yield` events. 1v1 League and tournaments infer it: the non-winning robot with HP above 0 yielded (`leagueBattleRecord.ts`, `tournamentBattleRecord.ts`). Tag team derives it from its tag-out records. Before Dec 2026 the 2v2/3v3 League and team tournament writers stored `false` for every robot; those rows were left as they are and disappear with the season's battle history at rollover. The flag feeds the battle report and admin "ended by" labels, and achievements C14 and C23.
+
 ### Records Per Battle Type
 
 | Battle Type | `battleType` | Participants | `team` | `role` | `placement` |

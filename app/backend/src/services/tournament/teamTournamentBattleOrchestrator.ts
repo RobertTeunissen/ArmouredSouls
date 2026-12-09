@@ -271,7 +271,7 @@ export async function processTeamTournamentBattle(
       fameAwarded: 0,
       damageDealt: Math.round(p.damageDealt),
       finalHP: Math.round(p.finalHP),
-      yielded: false,
+      yielded: p.yielded === true,
       destroyed: p.finalHP === 0,
     };
   });
@@ -342,6 +342,7 @@ export async function processTeamTournamentBattle(
       team: participant.team as 1 | 2,
       damageDealt: participant.damageDealt,
       finalHP: participant.finalHP,
+      yielded: participant.yielded,
       eloBefore: participant.eloBefore,
       eloAfter: participant.eloAfter,
     })),

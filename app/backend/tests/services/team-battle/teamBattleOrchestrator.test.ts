@@ -614,6 +614,64 @@ describe('teamBattleOrchestrator', () => {
       expect(team2Participants).toHaveLength(2);
     });
 
+    it('records a yield on the participant row, the audit event and the achievement context', async () => {
+      const match = makeScheduledMatch(1, 2);
+      mockUnifiedScheduledMatches([match]);
+      // Team 2 loses: robot 20 yields with HP left, robot 21 is destroyed.
+      const result = makeBattleResult(2, 1);
+      result.participants = result.participants.map((p) =>
+        p.robotId === 20 ? { ...p, finalHP: 8, yielded: true } : { ...p, yielded: false });
+      mockSimulateTeamBattle.mockReturnValue(result);
+
+      let participantData: { robotId: number; yielded: boolean; destroyed: boolean }[] = [];
+      mockTransaction.mockImplementation(async (cb: (...args: unknown[]) => unknown) => cb({
+        $executeRaw: jest.fn().mockResolvedValue(0),
+        cycleMetadata: { findUnique: jest.fn().mockResolvedValue({ totalCycles: 41, featureFlags: {} }) },
+        season: { findFirst: jest.fn().mockResolvedValue(null) },
+        battle: { create: jest.fn().mockResolvedValue({ id: 99 }), update: jest.fn() },
+        battleParticipant: {
+          createMany: jest.fn().mockImplementation(({ data }) => { participantData = data; }),
+          updateMany: jest.fn(),
+        },
+        robot: { update: jest.fn() },
+        scheduledMatch: { update: jest.fn() },
+      }));
+
+      await executeScheduledTeamBattles(2);
+
+      const row = (id: number) => participantData.find((p) => p.robotId === id);
+      expect(row(20)).toMatchObject({ yielded: true, destroyed: false });
+      expect(row(21)).toMatchObject({ yielded: false, destroyed: true });
+      expect(row(10)).toMatchObject({ yielded: false, destroyed: false });
+
+      const audit = (id: number) => mockLogBattleAuditEvent.mock.calls
+        .map((call) => call[0] as { robotId: number; yielded: boolean })
+        .find((p) => p.robotId === id);
+      expect(audit(20)?.yielded).toBe(true);
+      expect(audit(21)?.yielded).toBe(false);
+
+      const context = (id: number) => mockCheckAndAwardAchievements.mock.calls
+        .find((call) => call[1] === id)?.[2] as { yielded: boolean; opponentYielded: boolean } | undefined;
+      expect(context(20)).toMatchObject({ yielded: true, opponentYielded: false });
+      // The winners forced a yield (C14 "Do You Yield?")
+      expect(context(10)).toMatchObject({ yielded: false, opponentYielded: true });
+    });
+
+    it('a winning team with a yielded robot is not "all still standing" (L41)', async () => {
+      mockUnifiedScheduledMatches([makeScheduledMatch(1, 2)]);
+      const result = makeBattleResult(2, 1);
+      result.participants = result.participants.map((p) =>
+        p.robotId === 11 ? { ...p, yielded: true } : { ...p, yielded: false });
+      mockSimulateTeamBattle.mockReturnValue(result);
+
+      await executeScheduledTeamBattles(2);
+
+      const context = (id: number) => mockCheckAndAwardAchievements.mock.calls
+        .find((call) => call[1] === id)?.[2] as { teamAllSurvived: boolean } | undefined;
+      expect(context(10)?.teamAllSurvived).toBe(false);
+      expect(context(11)?.teamAllSurvived).toBe(false);
+    });
+
     it('should return empty results when no scheduled matches exist', async () => {
       mockUnifiedScheduledMatches([]);
 
