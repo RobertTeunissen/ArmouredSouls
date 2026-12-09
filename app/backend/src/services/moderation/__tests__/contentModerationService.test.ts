@@ -4,29 +4,22 @@
  * Validates: Requirements 3.1, 3.2, 3.4, 3.5, 4.1, 4.2
  */
 
-// Helper: build a predictions array from a partial score object.
-// nsfwjs returns PascalCase classNames; the service lowercases them.
-function makePredictions(scores: {
-  neutral?: number;
-  drawing?: number;
-  hentai?: number;
-  porn?: number;
-  sexy?: number;
-}): { className: string; probability: number }[] {
-  return [
-    { className: 'Neutral', probability: scores.neutral ?? 0 },
-    { className: 'Drawing', probability: scores.drawing ?? 0 },
-    { className: 'Hentai', probability: scores.hentai ?? 0 },
-    { className: 'Porn', probability: scores.porn ?? 0 },
-    { className: 'Sexy', probability: scores.sexy ?? 0 },
-  ];
+type Scores = { neutral?: number; drawing?: number; hentai?: number; porn?: number; sexy?: number };
+
+/** Model output for the given scores, in the model's class order. */
+function makeOutput(scores: Scores): Record<string, { data: number[] }> {
+  return {
+    dense_3: {
+      data: [scores.drawing ?? 0, scores.hentai ?? 0, scores.neutral ?? 0, scores.porn ?? 0, scores.sexy ?? 0],
+    },
+  };
 }
 
 // Shared mock references — reassigned per isolateModules call
-let mockClassify: jest.Mock;
-let mockDispose: jest.Mock;
-let mockLoad: jest.Mock;
-let mockDecodeImage: jest.Mock;
+let mockRun: jest.Mock;
+let mockCreate: jest.Mock;
+let tensorArgs: { type: string; data: Float32Array; dims: number[] }[];
+let sharpOutput: { data: Buffer; info: { width: number; height: number; channels: number } };
 
 /**
  * Creates a fresh, isolated ContentModerationService instance.
@@ -35,34 +28,41 @@ let mockDecodeImage: jest.Mock;
 async function createService(options?: {
   failLoad?: boolean;
   failNativeRuntime?: boolean;
+  /** Output of the warm-up run made during initialization. */
+  warmupOutput?: Record<string, { data: number[] }>;
   initialize?: boolean;
 }) {
-  mockClassify = jest.fn();
-  mockDispose = jest.fn();
-  mockLoad = jest.fn();
-  mockDecodeImage = jest.fn();
+  mockRun = jest.fn().mockResolvedValue(makeOutput({ neutral: 1 }));
+  if (options?.warmupOutput) mockRun.mockResolvedValueOnce(options.warmupOutput);
+  mockCreate = jest.fn();
+  tensorArgs = [];
+  sharpOutput = {
+    data: Buffer.alloc(224 * 224 * 3),
+    info: { width: 224, height: 224, channels: 3 },
+  };
 
   if (options?.failLoad) {
-    mockLoad.mockRejectedValue(new Error('Model load failed'));
+    mockCreate.mockRejectedValue(new Error('Model load failed'));
   } else {
-    mockLoad.mockResolvedValue({ classify: mockClassify });
+    mockCreate.mockResolvedValue({ inputNames: ['input'], outputNames: ['dense_3'], run: mockRun });
   }
-
-  mockDecodeImage.mockReturnValue({ dispose: mockDispose });
 
   let service: any;
   let initializationPromise: Promise<void> | undefined;
 
   jest.isolateModules(() => {
-    // Set up mocks inside the isolated scope
-    jest.doMock('nsfwjs', () => ({ load: mockLoad }));
     if (options?.failNativeRuntime) {
-      jest.doMock('@tensorflow/tfjs-node', () => {
-        throw new Error('Native TensorFlow runtime unavailable');
+      jest.doMock('onnxruntime-node', () => {
+        throw new Error('Native ONNX runtime unavailable');
       });
     } else {
-      jest.doMock('@tensorflow/tfjs-node', () => ({
-        tensor3d: () => ({ dispose: mockDispose }),
+      jest.doMock('onnxruntime-node', () => ({
+        InferenceSession: { create: mockCreate },
+        Tensor: class {
+          constructor(type: string, data: Float32Array, dims: number[]) {
+            tensorArgs.push({ type, data, dims });
+          }
+        },
       }));
     }
     jest.doMock('sharp', () => {
@@ -70,10 +70,7 @@ async function createService(options?: {
         resize: () => mockSharp(),
         removeAlpha: () => mockSharp(),
         raw: () => mockSharp(),
-        toBuffer: jest.fn().mockResolvedValue({
-          data: Buffer.alloc(224 * 224 * 3),
-          info: { height: 224, width: 224, channels: 3 },
-        }),
+        toBuffer: jest.fn().mockImplementation(async () => sharpOutput),
       });
       return { __esModule: true, default: mockSharp };
     });
@@ -99,7 +96,9 @@ async function createService(options?: {
     if (options?.failLoad) {
       await expect(initializationPromise).rejects.toThrow('Model load failed');
     } else if (options?.failNativeRuntime) {
-      await expect(initializationPromise).rejects.toThrow('Native TensorFlow runtime unavailable');
+      await expect(initializationPromise).rejects.toThrow('Native ONNX runtime unavailable');
+    } else if (options?.warmupOutput) {
+      await expect(initializationPromise).rejects.toThrow(/scores, expected 5/);
     } else {
       await initializationPromise;
     }
@@ -111,9 +110,7 @@ describe('ContentModerationService', () => {
   describe('NSFW threshold logic', () => {
     it('should mark image as unsafe when porn score is exactly 0.3 (at threshold)', async () => {
       const service = await createService();
-      mockClassify.mockResolvedValue(
-        makePredictions({ porn: 0.3, hentai: 0, sexy: 0, neutral: 0.5, drawing: 0.2 })
-      );
+      mockRun.mockResolvedValue(makeOutput({ porn: 0.3, hentai: 0, sexy: 0, neutral: 0.5, drawing: 0.2 }));
 
       const result = await service.classifyImage(Buffer.from('test'));
 
@@ -123,9 +120,7 @@ describe('ContentModerationService', () => {
 
     it('should mark image as safe when porn score is 0.29 (below threshold)', async () => {
       const service = await createService();
-      mockClassify.mockResolvedValue(
-        makePredictions({ porn: 0.29, hentai: 0, sexy: 0, neutral: 0.5, drawing: 0.21 })
-      );
+      mockRun.mockResolvedValue(makeOutput({ porn: 0.29, hentai: 0, sexy: 0, neutral: 0.5, drawing: 0.21 }));
 
       const result = await service.classifyImage(Buffer.from('test'));
 
@@ -134,9 +129,7 @@ describe('ContentModerationService', () => {
 
     it('should mark image as unsafe when hentai score is exactly 0.3 (at threshold)', async () => {
       const service = await createService();
-      mockClassify.mockResolvedValue(
-        makePredictions({ porn: 0, hentai: 0.3, sexy: 0, neutral: 0.5, drawing: 0.2 })
-      );
+      mockRun.mockResolvedValue(makeOutput({ porn: 0, hentai: 0.3, sexy: 0, neutral: 0.5, drawing: 0.2 }));
 
       const result = await service.classifyImage(Buffer.from('test'));
 
@@ -146,9 +139,7 @@ describe('ContentModerationService', () => {
 
     it('should mark image as safe when hentai score is 0.29 (below threshold)', async () => {
       const service = await createService();
-      mockClassify.mockResolvedValue(
-        makePredictions({ porn: 0, hentai: 0.29, sexy: 0, neutral: 0.5, drawing: 0.21 })
-      );
+      mockRun.mockResolvedValue(makeOutput({ porn: 0, hentai: 0.29, sexy: 0, neutral: 0.5, drawing: 0.21 }));
 
       const result = await service.classifyImage(Buffer.from('test'));
 
@@ -157,9 +148,7 @@ describe('ContentModerationService', () => {
 
     it('should mark image as unsafe when sexy score is exactly 0.5 (at threshold)', async () => {
       const service = await createService();
-      mockClassify.mockResolvedValue(
-        makePredictions({ porn: 0, hentai: 0, sexy: 0.5, neutral: 0.3, drawing: 0.2 })
-      );
+      mockRun.mockResolvedValue(makeOutput({ porn: 0, hentai: 0, sexy: 0.5, neutral: 0.3, drawing: 0.2 }));
 
       const result = await service.classifyImage(Buffer.from('test'));
 
@@ -169,29 +158,26 @@ describe('ContentModerationService', () => {
 
     it('should mark image as safe when sexy score is 0.49 (below threshold)', async () => {
       const service = await createService();
-      mockClassify.mockResolvedValue(
-        makePredictions({ porn: 0, hentai: 0, sexy: 0.49, neutral: 0.3, drawing: 0.21 })
-      );
+      mockRun.mockResolvedValue(makeOutput({ porn: 0, hentai: 0, sexy: 0.49, neutral: 0.3, drawing: 0.21 }));
 
       const result = await service.classifyImage(Buffer.from('test'));
 
       expect(result.safe).toBe(true);
     });
 
-    it('should return all five category scores in the result', async () => {
+    it('should map the model output order to all five category scores', async () => {
       const service = await createService();
-      mockClassify.mockResolvedValue(
-        makePredictions({ porn: 0.1, hentai: 0.1, sexy: 0.1, neutral: 0.4, drawing: 0.3 })
-      );
+      // Model order: drawing, hentai, neutral, porn, sexy
+      mockRun.mockResolvedValue({ dense_3: { data: [0.3, 0.05, 0.4, 0.1, 0.15] } });
 
       const result = await service.classifyImage(Buffer.from('test'));
 
       expect(result.scores).toEqual({
-        neutral: 0.4,
         drawing: 0.3,
-        hentai: 0.1,
+        hentai: 0.05,
+        neutral: 0.4,
         porn: 0.1,
-        sexy: 0.1,
+        sexy: 0.15,
       });
     });
   });
@@ -200,9 +186,7 @@ describe('ContentModerationService', () => {
     it('should flag robotLikely as false when drawing + neutral < 0.6', async () => {
       const service = await createService();
       // drawing (0.2) + neutral (0.3) = 0.5 < 0.6
-      mockClassify.mockResolvedValue(
-        makePredictions({ porn: 0, hentai: 0, sexy: 0.1, neutral: 0.3, drawing: 0.2 })
-      );
+      mockRun.mockResolvedValue(makeOutput({ porn: 0, hentai: 0, sexy: 0.1, neutral: 0.3, drawing: 0.2 }));
 
       const result = await service.classifyImage(Buffer.from('test'));
 
@@ -215,9 +199,7 @@ describe('ContentModerationService', () => {
     it('should flag robotLikely as true when drawing + neutral >= 0.6', async () => {
       const service = await createService();
       // drawing (0.3) + neutral (0.3) = 0.6 >= 0.6
-      mockClassify.mockResolvedValue(
-        makePredictions({ porn: 0, hentai: 0, sexy: 0.1, neutral: 0.3, drawing: 0.3 })
-      );
+      mockRun.mockResolvedValue(makeOutput({ porn: 0, hentai: 0, sexy: 0.1, neutral: 0.3, drawing: 0.3 }));
 
       const result = await service.classifyImage(Buffer.from('test'));
 
@@ -230,9 +212,7 @@ describe('ContentModerationService', () => {
     it('should flag robotLikely as true when drawing + neutral is well above 0.6', async () => {
       const service = await createService();
       // drawing (0.5) + neutral (0.4) = 0.9
-      mockClassify.mockResolvedValue(
-        makePredictions({ porn: 0, hentai: 0, sexy: 0.05, neutral: 0.4, drawing: 0.5 })
-      );
+      mockRun.mockResolvedValue(makeOutput({ porn: 0, hentai: 0, sexy: 0.05, neutral: 0.4, drawing: 0.5 }));
 
       const result = await service.classifyImage(Buffer.from('test'));
 
@@ -243,9 +223,7 @@ describe('ContentModerationService', () => {
 
     it('should compute robotLikenessScore as drawing + neutral', async () => {
       const service = await createService();
-      mockClassify.mockResolvedValue(
-        makePredictions({ porn: 0, hentai: 0, sexy: 0, neutral: 0.25, drawing: 0.15 })
-      );
+      mockRun.mockResolvedValue(makeOutput({ porn: 0, hentai: 0, sexy: 0, neutral: 0.25, drawing: 0.15 }));
 
       const result = await service.classifyImage(Buffer.from('test'));
 
@@ -273,6 +251,13 @@ describe('ContentModerationService', () => {
       expect(result.safe).toBe(false);
       expect(result.reason).toBe('moderation_unavailable');
       expect(result.robotLikely).toBe(false);
+    });
+
+    it('should not report ready when the warm-up run returns the wrong number of scores', async () => {
+      const service = await createService({ warmupOutput: { dense_3: { data: [1, 0, 0] } } });
+
+      expect(service.isReady()).toBe(false);
+      expect(service.getAvailability().status).toBe('unavailable');
     });
 
     it('should report its lifecycle state for starting, ready, and failed initialization', async () => {
@@ -323,21 +308,70 @@ describe('ContentModerationService', () => {
     });
   });
 
-  describe('tensor disposal', () => {
-    it('should dispose the image tensor after successful classification', async () => {
-      const service = await createService();
-      mockClassify.mockResolvedValue(
-        makePredictions({ porn: 0, hentai: 0, sexy: 0, neutral: 0.5, drawing: 0.5 })
+  describe('model input and output', () => {
+    it('should load the bundled ONNX model with a single inference thread', async () => {
+      await createService();
+
+      expect(mockCreate).toHaveBeenCalledWith(
+        expect.stringMatching(/models[\\/]nsfwjs-mobilenet-v2\.onnx$/),
+        { intraOpNumThreads: 1, interOpNumThreads: 1 },
       );
+    });
+
+    it('should feed a [1, 224, 224, 3] float32 tensor with pixels scaled to 0–1', async () => {
+      const service = await createService();
+      const pixels = Buffer.alloc(224 * 224 * 3);
+      pixels[0] = 255;
+      pixels[1] = 51;
+      sharpOutput = { data: pixels, info: { width: 224, height: 224, channels: 3 } };
+      mockRun.mockResolvedValue(makeOutput({ neutral: 1 }));
 
       await service.classifyImage(Buffer.from('test'));
 
-      expect(mockDispose).toHaveBeenCalledTimes(1);
+      const input = tensorArgs.at(-1)!;
+      expect(input.type).toBe('float32');
+      expect(input.dims).toEqual([1, 224, 224, 3]);
+      expect(input.data[0]).toBe(1);
+      expect(input.data[1]).toBeCloseTo(0.2);
+      expect(input.data[2]).toBe(0);
+      expect(mockRun.mock.calls.at(-1)![0]).toEqual({ input: expect.anything() });
+    });
+
+    it('should fail closed when the image does not decode to 224×224 RGB', async () => {
+      const service = await createService();
+      sharpOutput = { data: Buffer.alloc(224 * 224), info: { width: 224, height: 224, channels: 1 } };
+
+      const result = await service.classifyImage(Buffer.from('test'));
+
+      expect(result).toEqual(expect.objectContaining({ safe: false, reason: 'moderation_unavailable' }));
+      expect(service.getAvailability().status).toBe('unavailable');
+    });
+
+    it('should fail closed when the model returns a non-finite score', async () => {
+      const service = await createService();
+      mockRun.mockResolvedValue({ dense_3: { data: [0.5, Number.NaN, 0.5, 0, 0] } });
+
+      const result = await service.classifyImage(Buffer.from('test'));
+
+      expect(result).toEqual(expect.objectContaining({ safe: false, reason: 'moderation_unavailable' }));
+      expect(service.isReady()).toBe(false);
+    });
+
+    it('should fail closed when inference throws', async () => {
+      const service = await createService();
+      mockRun.mockRejectedValue(new Error('Inference failed'));
+
+      const result = await service.classifyImage(Buffer.from('test'));
+
+      expect(result.safe).toBe(false);
+      expect(result.reason).toBe('moderation_unavailable');
+      expect(service.getAvailability().status).toBe('unavailable');
+      expect(service.isReady()).toBe(false);
     });
 
     it('should recover readiness after a classification failure when the model reload succeeds', async () => {
       const service = await createService();
-      mockClassify.mockRejectedValueOnce(new Error('Classification failed'));
+      mockRun.mockRejectedValueOnce(new Error('Inference failed'));
 
       await service.classifyImage(Buffer.from('test'));
       expect(service.getAvailability().status).toBe('unavailable');
@@ -345,20 +379,7 @@ describe('ContentModerationService', () => {
       await service.initialize();
       expect(service.getAvailability().status).toBe('ready');
       expect(service.isReady()).toBe(true);
-      expect(mockLoad).toHaveBeenCalledTimes(2);
-    });
-
-    it('should dispose the image tensor even when classification throws an error', async () => {
-      const service = await createService();
-      mockClassify.mockRejectedValue(new Error('Classification failed'));
-
-      const result = await service.classifyImage(Buffer.from('test'));
-
-      expect(mockDispose).toHaveBeenCalledTimes(1);
-      expect(result.safe).toBe(false);
-      expect(result.reason).toBe('moderation_unavailable');
-      expect(service.getAvailability().status).toBe('unavailable');
-      expect(service.isReady()).toBe(false);
+      expect(mockCreate).toHaveBeenCalledTimes(2);
     });
   });
 });

@@ -353,7 +353,7 @@ Every new endpoint must be reviewed against this list.
 ### Image Upload Content Moderation
 **Exploit**: Users upload NSFW, malicious, or non-image files disguised as images.  
 **Prevention**:
-- **Fail-closed moderation**: If the nsfwjs model is unavailable, all uploads are rejected (HTTP 503 `MODERATION_UNAVAILABLE`). No image is ever stored without passing moderation.
+- **Fail-closed moderation**: If the moderation model (nsfwjs MobileNetV2 on ONNX Runtime, see `app/backend/models/README.md`) is unavailable or returns invalid scores, all uploads are rejected (HTTP 503 `MODERATION_UNAVAILABLE`). No image is ever stored without passing moderation.
 - **NSFW hard block**: Images exceeding NSFW thresholds (porn ≥ 0.3, hentai ≥ 0.3, sexy ≥ 0.5) are rejected with HTTP 422 `IMAGE_MODERATION_FAILED`. No override available.
 - **Robot-likeness soft warning**: Images with low drawing + neutral scores (< 0.6) trigger a 422 `LOW_ROBOT_LIKENESS` warning. Users can override via `?acknowledgeRobotLikeness=true`. Both warnings and overrides are logged.
 - **Two-step preview/confirm flow**: Preview step validates, moderates, and processes the image but stores nothing to disk. Only after explicit user confirmation is the image persisted. Pending uploads are held in an in-memory `PendingUploadCache` with 5-minute TTL and max 3 entries per user.

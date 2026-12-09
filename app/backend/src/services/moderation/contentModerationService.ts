@@ -1,7 +1,24 @@
-import type { NSFWJS, PredictionType } from 'nsfwjs';
-import type { Tensor3D } from '@tensorflow/tfjs-node';
+import path from 'node:path';
+import type { InferenceSession } from 'onnxruntime-node';
 import logger from '../../config/logger';
 import type { ModerationAvailability, ModerationAvailabilityStatus, ModerationThresholds } from '../../shared/types';
+
+/**
+ * nsfwjs's MobileNetV2 model (nsfwjs 4.3.0), converted to ONNX. Same weights,
+ * input and softmax output as the TensorFlow.js original; provenance and
+ * verification in `app/backend/models/README.md`. Resolves from both
+ * `src/services/moderation` and `dist/services/moderation`.
+ */
+export const MODERATION_MODEL_PATH = path.resolve(__dirname, '../../../models/nsfwjs-mobilenet-v2.onnx');
+
+/** The model's input edge: 224×224 RGB, NHWC, values scaled to 0–1. */
+const IMAGE_SIZE = 224;
+const CHANNELS = 3;
+
+/** Output order of the model's five softmax scores. */
+const MODEL_CLASSES = ['drawing', 'hentai', 'neutral', 'porn', 'sexy'] as const;
+
+type OnnxRuntime = typeof import('onnxruntime-node');
 
 export interface ModerationResult {
   safe: boolean;
@@ -23,8 +40,8 @@ export const MODERATION_THRESHOLDS: Readonly<ModerationThresholds> = { porn: 0.3
 export const ROBOT_LIKENESS_THRESHOLD = 0.6;
 
 class ContentModerationService {
-  private model: NSFWJS | null = null;
-  private tensorflow: Pick<typeof import('@tensorflow/tfjs-node'), 'tensor3d'> | null = null;
+  private session: InferenceSession | null = null;
+  private runtime: OnnxRuntime | null = null;
   private modelLoaded = false;
   private initializationPromise: Promise<void> | null = null;
   private status: ModerationAvailabilityStatus = 'starting';
@@ -55,8 +72,8 @@ class ContentModerationService {
 
   /** Marks moderation unavailable when this deployment intentionally does not load it. */
   disable(): void {
-    this.model = null;
-    this.tensorflow = null;
+    this.session = null;
+    this.runtime = null;
     this.modelLoaded = false;
     this.setStatus('unavailable');
   }
@@ -67,17 +84,23 @@ class ContentModerationService {
 
   private async loadModel(): Promise<void> {
     try {
-      logger.info('Loading nsfwjs content moderation model...');
-      // Load native dependencies only when moderation starts. A missing binding is
+      logger.info('Loading content moderation model (ONNX Runtime)...');
+      // Load the native runtime only when moderation starts. A missing binding is
       // therefore handled by this fail-closed lifecycle instead of crashing every
       // route or test that imports the application.
       // eslint-disable-next-line @typescript-eslint/no-require-imports
-      const tensorflow = require('@tensorflow/tfjs-node') as typeof import('@tensorflow/tfjs-node');
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
-      const nsfwjs = require('nsfwjs') as typeof import('nsfwjs');
-      const model = await nsfwjs.load();
-      this.tensorflow = tensorflow;
-      this.model = model;
+      const runtime = require('onnxruntime-node') as OnnxRuntime;
+      // One thread: an upload check takes a few milliseconds, and the backend
+      // shares its cores with the battle and cycle jobs.
+      const session = await runtime.InferenceSession.create(MODERATION_MODEL_PATH, {
+        intraOpNumThreads: 1,
+        interOpNumThreads: 1,
+      });
+      // Warm-up run on a blank image: proves the model accepts the expected
+      // input and returns five scores before the service reports ready.
+      await this.runModel(runtime, session, new Uint8Array(IMAGE_SIZE * IMAGE_SIZE * CHANNELS));
+      this.runtime = runtime;
+      this.session = session;
       this.modelLoaded = true;
       this.setStatus('ready');
       logger.info('Content moderation model loaded successfully');
@@ -89,8 +112,8 @@ class ContentModerationService {
   }
 
   private markUnavailable(): void {
-    this.model = null;
-    this.tensorflow = null;
+    this.session = null;
+    this.runtime = null;
     this.modelLoaded = false;
     this.setStatus('unavailable');
   }
@@ -101,8 +124,8 @@ class ContentModerationService {
   }
 
   async classifyImage(buffer: Buffer): Promise<ModerationResult> {
-    const tensorflow = this.tensorflow;
-    if (!this.model || !tensorflow || !this.modelLoaded) {
+    const { session, runtime } = this;
+    if (!session || !runtime || !this.modelLoaded) {
       // Fail closed, unconditionally. `imageUploadHandlers.ts` turns
       // `moderation_unavailable` into a 503, so a stable with no working model cannot
       // upload rather than uploading unchecked.
@@ -125,22 +148,20 @@ class ContentModerationService {
       };
     }
 
-    let imageTensor: Tensor3D | null = null;
     try {
-      // Use sharp to decode image to raw RGB pixels, then create tensor
+      // Decode to raw 224×224 RGB pixels with sharp (same preprocessing as before
+      // the ONNX move, so scores and thresholds are unchanged).
       const sharp = (await import('sharp')).default;
       const { data, info } = await sharp(buffer)
-        .resize(224, 224) // nsfwjs MobileNetV2 expects 224×224
+        .resize(IMAGE_SIZE, IMAGE_SIZE)
         .removeAlpha()
         .raw()
         .toBuffer({ resolveWithObject: true });
-      imageTensor = tensorflow.tensor3d(
-        new Uint8Array(data),
-        [info.height, info.width, info.channels],
-      );
-      const predictions = await this.model.classify(imageTensor);
+      if (info.width !== IMAGE_SIZE || info.height !== IMAGE_SIZE || info.channels !== CHANNELS) {
+        throw new Error(`Unexpected decoded image shape ${info.width}x${info.height}x${info.channels}`);
+      }
 
-      const scores = this.predictionsToScores(predictions);
+      const scores = await this.runModel(runtime, session, new Uint8Array(data));
       const safe = this.evaluateSafety(scores);
       const robotLikenessScore = scores.drawing + scores.neutral;
       const robotLikely = robotLikenessScore >= this.robotLikenessThreshold;
@@ -172,35 +193,42 @@ class ContentModerationService {
         robotLikenessScore: 0,
         reason: 'moderation_unavailable',
       };
-    } finally {
-      if (imageTensor) {
-        imageTensor.dispose();
-      }
     }
   }
 
   isReady(): boolean {
-    return this.status === 'ready' && this.modelLoaded && this.model !== null;
+    return this.status === 'ready' && this.modelLoaded && this.session !== null;
   }
 
-  private predictionsToScores(
-    predictions: PredictionType[],
-  ): ModerationResult['scores'] {
-    const scores: ModerationResult['scores'] = {
-      neutral: 0,
-      drawing: 0,
-      hentai: 0,
-      porn: 0,
-      sexy: 0,
-    };
+  /**
+   * Runs the model on 224×224×3 RGB bytes and returns the five class scores.
+   * Pixels are scaled to 0–1 like nsfwjs did (`value / 255`). Throws when the
+   * output is not five finite scores, so a broken model fails closed.
+   */
+  private async runModel(
+    runtime: OnnxRuntime,
+    session: InferenceSession,
+    pixels: Uint8Array,
+  ): Promise<ModerationResult['scores']> {
+    const input = new Float32Array(pixels.length);
+    for (let i = 0; i < pixels.length; i++) input[i] = pixels[i] / 255;
 
-    for (const prediction of predictions) {
-      const className = prediction.className.toLowerCase() as keyof ModerationResult['scores'];
-      if (className in scores) {
-        scores[className] = prediction.probability;
-      }
+    const feeds = {
+      [session.inputNames[0]]: new runtime.Tensor('float32', input, [1, IMAGE_SIZE, IMAGE_SIZE, CHANNELS]),
+    };
+    const outputs = await session.run(feeds);
+    const output = outputs[session.outputNames[0]];
+    const values = output?.data as ArrayLike<number> | undefined;
+    if (!values || values.length !== MODEL_CLASSES.length) {
+      throw new Error(`Moderation model returned ${values?.length ?? 0} scores, expected ${MODEL_CLASSES.length}`);
     }
 
+    const scores: ModerationResult['scores'] = { neutral: 0, drawing: 0, hentai: 0, porn: 0, sexy: 0 };
+    MODEL_CLASSES.forEach((className, index) => {
+      const score = Number(values[index]);
+      if (!Number.isFinite(score)) throw new Error(`Moderation model returned a non-finite ${className} score`);
+      scores[className] = score;
+    });
     return scores;
   }
 

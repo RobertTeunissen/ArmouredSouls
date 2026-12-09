@@ -1116,7 +1116,7 @@ model UploadedImage {
   uploadedAt         DateTime @map("uploaded_at")
   /// Size of the stored WebP in bytes.
   fileSize           Int      @map("file_size")
-  /// nsfwjs class scores at upload (ModerationScores); null for backfilled files.
+  /// Moderation model (nsfwjs MobileNetV2) class scores at upload (ModerationScores); null for backfilled files.
   moderationScores   Json?    @map("moderation_scores")
   robotLikenessScore Float?   @map("robot_likeness_score")
   /// The player confirmed "upload anyway" after the "doesn't look like a robot" warning.

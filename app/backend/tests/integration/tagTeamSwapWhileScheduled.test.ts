@@ -39,7 +39,10 @@ async function createStable(): Promise<number> {
   return user.id;
 }
 
-async function armedRobot(userId: number, combatPower = 1): Promise<number> {
+/** Attribute values for the swapped team's strong robot; every other robot keeps the defaults. */
+const STRONG = { combatPower: 30, hullIntegrity: 50, armorPlating: 30 } as const;
+
+async function armedRobot(userId: number, strong = false): Promise<number> {
   const inv = await prisma.weaponInventory.create({ data: { userId, weaponId, pricePaid: 0 } });
   const robot = await prisma.robot.create({
     data: {
@@ -52,18 +55,22 @@ async function armedRobot(userId: number, combatPower = 1): Promise<number> {
       yieldThreshold: 20,
       loadoutType: 'single',
       mainWeaponId: inv.id,
-      combatPower,
+      ...(strong ? STRONG : {}),
     },
   });
   robotIds.push(robot.id);
   return robot.id;
 }
 
-/** `strongReserve` gives the reserve a much higher Combat Power, so the two members deal clearly different damage. */
+/**
+ * `strongReserve` makes the reserve far stronger and sturdier (`STRONG`). After
+ * the swap it fights as Active and outlasts both default opponents, so it never
+ * tags out and its partner deals no damage: the two members' damage always differs.
+ */
 async function createTeam(strongReserve = false): Promise<{ teamId: number; stableId: number; active: number; reserve: number }> {
   const stableId = await createStable();
   const active = await armedRobot(stableId);
-  const reserve = await armedRobot(stableId, strongReserve ? 30 : 1);
+  const reserve = await armedRobot(stableId, strongReserve);
   const team = await createTagTeamFixture(stableId, active, reserve);
   teamIds.push(team.id);
   return { teamId: team.id, stableId, active, reserve };
