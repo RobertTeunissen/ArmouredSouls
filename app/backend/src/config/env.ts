@@ -24,7 +24,8 @@
 
 import { z } from 'zod';
 import { config as loadDotenv } from 'dotenv';
-import * as cron from 'node-cron';
+import cron from 'node-cron';
+import { resolveDbPoolMax } from '../lib/dbPoolConfig';
 
 // ---------------------------------------------------------------------------
 // dotenv side-effect
@@ -157,14 +158,14 @@ const EnvSchema = z
     /** Release label shown on Cycle Controls' "Backend restarted" markers. */
     DEPLOY_TAG: z.string().max(80).optional(),
 
-    // ── Testing & diagnostics ──────────────────────────────────────────
-    /** Target size of the generated-stable population (default 150). */
-    GENERATED_STABLE_TARGET: numericString(150, { min: 0 }),
+    // ── Database ───────────────────────────────────────────────────────
     /** Statement timeout for Prisma queries (ms, default 30000). */
-    DB_STATEMENT_TIMEOUT_MS: numericString(30_000),
-    /** Database pool max connections (default 15, max 100). */
-    DB_POOL_MAX: numericString(15, { min: 1, max: 100 }),
-
+    DB_STATEMENT_TIMEOUT_MS: numericString(30_000, { min: 0 }),
+    /** pg pool size (default 15); parsed by `resolveDbPoolMax`. */
+    DB_POOL_MAX: z
+      .string()
+      .optional()
+      .transform((val) => resolveDbPoolMax(val ?? '')),
   })
   .superRefine((env, ctx) => {
     // CORS runs with `credentials: true`, so a wildcard would let any site make
@@ -288,8 +289,6 @@ export interface EnvConfig {
   deployTag: string | undefined;
   /** Force-enable image moderation in development and test environments. */
   enableModeration: boolean;
-  /** Target size of the generated-stable population. */
-  generatedStableTarget: number;
   /** Statement timeout for Prisma queries (ms). */
   dbStatementTimeoutMs: number;
   /** Database pool max connections. */
@@ -357,7 +356,6 @@ const toEnvConfig = (parsed: z.infer<typeof EnvSchema>): EnvConfig => ({
   appBaseUrl: parsed.APP_BASE_URL || undefined,
   deployTag: parsed.DEPLOY_TAG || undefined,
   enableModeration: parsed.ENABLE_MODERATION,
-  generatedStableTarget: parsed.GENERATED_STABLE_TARGET,
   dbStatementTimeoutMs: parsed.DB_STATEMENT_TIMEOUT_MS,
   dbPoolMax: parsed.DB_POOL_MAX,
 });

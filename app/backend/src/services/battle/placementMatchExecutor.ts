@@ -30,16 +30,28 @@ import type { PlacementMode } from './placementBattleSteps';
 /** Yield the event loop so Express can serve requests between heavy DB work */
 const throttle = (ms: number): Promise<void> => new Promise(resolve => setTimeout(resolve, ms));
 
-/** Delay between processing each match (ms) - 0 locally, 500 on server */
-const MATCH_THROTTLE_MS = getConfig().nodeEnv === 'production' ? 500 : 0;
 /** Number of matches to process before a longer cooldown pause */
 const BATCH_SIZE = 10;
-/** Cooldown pause between batches to allow GC and free memory (ms) */
-const BATCH_COOLDOWN_MS = getConfig().nodeEnv === 'production' ? 5000 : 0;
 /** Number of matches before a super-batch pause for heavy GC (memory safety) */
 const SUPER_BATCH_SIZE = 20;
-/** Long pause between super-batches to ensure memory is reclaimed (ms) */
-const SUPER_BATCH_COOLDOWN_MS = getConfig().nodeEnv === 'production' ? 30000 : 0;
+
+/** Pauses between matches (ms): throttled on the server, none locally. */
+interface PlacementThrottles {
+  /** Delay between each match - 500 on server */
+  match: number;
+  /** Cooldown between batches to allow GC - 5000 on server */
+  batch: number;
+  /** Long pause between super-batches to reclaim memory - 30000 on server */
+  superBatch: number;
+}
+
+/** Read per run (not at module load) so importing this module never loads config. */
+function placementThrottles(): PlacementThrottles {
+  const production = getConfig().nodeEnv === 'production';
+  return production
+    ? { match: 500, batch: 5000, superBatch: 30000 }
+    : { match: 0, batch: 0, superBatch: 0 };
+}
 
 /** A scheduled placement match as read from the unified scheduling table. */
 export type ScheduledPlacementMatch = Prisma.ScheduledMatchGetPayload<{ include: { participants: true } }>;
@@ -105,6 +117,7 @@ export async function executePlacementMatches<TPlacement>(opts: {
   processMatch: (match: ScheduledPlacementMatch) => Promise<PlacementMatchOutcome<TPlacement>>;
 }): Promise<PlacementExecutionSummary<TPlacement>> {
   const { mode, logTag, label, processMatch } = opts;
+  const throttles = placementThrottles();
   const totalCount = await prisma.scheduledMatch.count({ where: { matchType: mode, status: 'scheduled' } });
   logger.info(`${logTag} Found ${totalCount} ${label} matches to execute`);
 
@@ -134,10 +147,10 @@ export async function executePlacementMatches<TPlacement>(opts: {
     // SUPER-BATCH: Every 20 matches, take a long pause for memory reclamation
     if (processed > 0 && processed % SUPER_BATCH_SIZE === 0) {
       const memBefore = process.memoryUsage().heapUsed;
-      logger.info(`${logTag} Super-batch cooldown after ${processed} matches (mem: ${Math.round(memBefore / 1024 / 1024)}MB) - waiting ${SUPER_BATCH_COOLDOWN_MS / 1000}s for GC`);
+      logger.info(`${logTag} Super-batch cooldown after ${processed} matches (mem: ${Math.round(memBefore / 1024 / 1024)}MB) - waiting ${throttles.superBatch / 1000}s for GC`);
 
       if (global.gc) global.gc();
-      await throttle(SUPER_BATCH_COOLDOWN_MS);
+      await throttle(throttles.superBatch);
       if (global.gc) global.gc();
 
       const memAfter = process.memoryUsage().heapUsed;
@@ -150,12 +163,12 @@ export async function executePlacementMatches<TPlacement>(opts: {
     // REGULAR BATCH: Every 10 matches, short pause for GC opportunity
     else if (processed > 0 && processed % BATCH_SIZE === 0) {
       logger.info(`${logTag} Batch cooldown after ${processed} matches (mem: ${Math.round(process.memoryUsage().heapUsed / 1024 / 1024)}MB)`);
-      await throttle(BATCH_COOLDOWN_MS);
+      await throttle(throttles.batch);
       if (global.gc) global.gc();
     }
     // MATCH THROTTLE: Brief pause between each match
     else if (processed > 0) {
-      await throttle(MATCH_THROTTLE_MS);
+      await throttle(throttles.match);
     }
 
     const matchId = match.id;

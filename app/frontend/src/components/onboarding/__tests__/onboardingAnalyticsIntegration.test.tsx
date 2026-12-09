@@ -104,9 +104,12 @@ describe('Onboarding Analytics Integration', () => {
 
       const user = userEvent.setup();
 
-      // Note: jsdom's window.location has internal validation and cannot be replaced.
-      // This test doesn't actually use window.location, so we don't mock it.
-      // If location mocking is needed, use the History API instead.
+      // Mock window.location.href
+      const originalLocation = window.location;
+      Object.defineProperty(window, 'location', {
+        writable: true,
+        value: { ...originalLocation, href: '' },
+      });
 
       render(
         <OnboardingProvider>
@@ -129,6 +132,12 @@ describe('Onboarding Analytics Integration', () => {
       await waitFor(() => {
         expect(analytics.trackTutorialSkipped).toHaveBeenCalledWith(1);
         expect(analytics.flushEvents).toHaveBeenCalled();
+      });
+
+      // Restore
+      Object.defineProperty(window, 'location', {
+        writable: true,
+        value: originalLocation,
       });
     });
   });

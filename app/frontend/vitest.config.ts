@@ -7,7 +7,6 @@ export default defineConfig({
   test: {
     globals: true,
     environment: 'jsdom',
-    pool: 'vmThreads',  // Reuse jsdom environment across tests (reduces 52% time overhead)
     setupFiles: ['./src/setupTests.ts'],
     include: ['src/**/*.{test,spec}.{js,ts,jsx,tsx}'],
     testTimeout: 30000,

@@ -37,10 +37,11 @@ describe('Bug Condition: Mobile Responsiveness Defects', () => {
     });
 
     afterEach(() => {
-      // Restore original innerWidth - can't use defineProperty because jsdom
-      // defines it as read-only; direct assignment works
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (window as any).innerWidth = originalInnerWidth;
+      Object.defineProperty(window, 'innerWidth', {
+        writable: true,
+        configurable: true,
+        value: originalInnerWidth,
+      });
     });
 
     it('useIsMobile (useMediaQuery.ts) should return true for any viewport in [768, 1023]', async () => {
@@ -49,31 +50,29 @@ describe('Bug Condition: Mobile Responsiveness Defects', () => {
           fc.integer({ min: 768, max: 1023 }),
           async (viewportWidth) => {
             // Mock matchMedia to simulate the viewport width
-            // jsdom defines matchMedia and it's not configurable, so we need to replace it
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            (window as any).matchMedia = vi.fn().mockImplementation((query: string) => {
-              // Parse max-width from the query
-              const maxWidthMatch = query.match(/\(max-width:\s*(\d+)px\)/);
-              let matches = false;
-              if (maxWidthMatch) {
-                const maxWidth = parseInt(maxWidthMatch[1], 10);
-                matches = viewportWidth <= maxWidth;
-              }
-              return {
-                matches,
-                media: query,
-                onchange: null,
-                addListener: vi.fn(),
-                removeListener: vi.fn(),
-                addEventListener: vi.fn(),
-                removeEventListener: vi.fn(),
-                dispatchEvent: vi.fn(),
-              };
+            Object.defineProperty(window, 'matchMedia', {
+              writable: true,
+              configurable: true,
+              value: vi.fn().mockImplementation((query: string) => {
+                // Parse max-width from the query
+                const maxWidthMatch = query.match(/\(max-width:\s*(\d+)px\)/);
+                let matches = false;
+                if (maxWidthMatch) {
+                  const maxWidth = parseInt(maxWidthMatch[1], 10);
+                  matches = viewportWidth <= maxWidth;
+                }
+                return {
+                  matches,
+                  media: query,
+                  onchange: null,
+                  addListener: vi.fn(),
+                  removeListener: vi.fn(),
+                  addEventListener: vi.fn(),
+                  removeEventListener: vi.fn(),
+                  dispatchEvent: vi.fn(),
+                };
+              }),
             });
-
-            // Mock innerWidth - jsdom defines it as read-only, so replace instead of defineProperty
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            (window as any).innerWidth = viewportWidth;
 
             vi.resetModules();
             const { useIsMobile } = await import('../hooks/useMediaQuery');

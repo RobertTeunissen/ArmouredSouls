@@ -32,9 +32,7 @@ describe('resolveDbPoolMax', () => {
   it('reads DB_POOL_MAX from the environment by default', () => {
     process.env.DB_POOL_MAX = '9';
     expect(resolveDbPoolMax()).toBe(9);
-    expect(resolveDbPoolMax(undefined)).toBe(9); // empty uses env
     delete process.env.DB_POOL_MAX;
     expect(resolveDbPoolMax()).toBe(15);
-    expect(resolveDbPoolMax(undefined)).toBe(15);
   });
 });

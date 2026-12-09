@@ -115,21 +115,13 @@ function ErrorPage(): ReactElement {
 }
 
 function setBrowserPath(path: string): void {
-  // jsdom defines window.location with getters/setters that have internal
-  // validation. We can't replace it entirely, but we can modify its properties
-  // using Object.assign on the existing location object
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const loc = window.location as any;
-  
-  // Update path components directly
-  // Note: href is read-only in jsdom, but we can modify other parts
-  // Then use history API to trigger navigation
-  loc.hash = '';
-  loc.search = '';
-  // Note: pathname, origin are read-only in jsdom, so we can't change them directly
-  // The tests need to work within jsdom's constraints
-  
-  // Use history API to update the URL as a workaround
+  Object.assign(window.location, {
+    origin: 'http://localhost',
+    href: `http://localhost${path}`,
+    pathname: path,
+    search: '',
+    hash: '',
+  });
   window.history.replaceState({}, '', path);
 }
 
